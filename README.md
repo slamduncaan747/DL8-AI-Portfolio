@@ -13,16 +13,48 @@ This repo is only the website. Each project's model code lives in its own repo.
 
 | Route | |
 |---|---|
-| `/` | Project index |
-| `/melody-diffuser` | Melody Diffuser demo: webcam gesture capture → generation → piano-roll playback |
+| `/` | Home: who I am, featured projects with something live in each, more projects, background, contact |
+| `/melody-diffuser` | Melody Diffuser demo: draw a shape (or use the webcam) → generation → piano-roll playback. `?g=` takes a drawn shape as 64 digits, which is how the home page hands one over |
 | `/melody-diffuser/write-up` | How Melody Diffuser works |
 | `/otto` | Otto, with tabs for Play, Your style, Arena and Write-up (`?view=you`, `arena`, `how`) |
-| `/contact` | Email and links |
 | `/api/generate` | Server route that calls the Melody Diffuser model on Replicate |
 
-Projects are listed in `lib/projects.ts`; adding an entry adds it to the index, the navigation and the footer, and gives its pages the shared project bar.
+`/contact` and `/research` from the old site redirect to their new homes.
 
 Otto is its own app, deployed from the Poker-rl repo. On `/otto` it runs in an iframe in its paper theme with its own navigation hidden (`?embed&theme=paper&nav=0`); the project bar's tabs switch its views over `postMessage`, and it reports view changes back so the tabs and URL stay in sync.
+
+## Add a project
+
+Add an entry to `PROJECTS` in `lib/projects.ts`. That gives it a section on the home page and a link in the footer. Put a picture or a short muted video in `public/` and point `media` at it:
+
+```ts
+{
+  slug: "my-game",
+  name: "My Game",
+  kind: "Browser game",
+  tagline: "One line that says what it does.",
+  summary: "Two or three sentences: the problem, what is hard about it, what you built.",
+  accent: "var(--cobalt)",
+  theme: "paper",   // "ink" for a dark band
+  layout: "split",  // "wide" gives the visual the full width
+  facts: [{ value: "60 fps", label: "on a five-year-old phone" }], // up to three
+  stack: ["TypeScript", "three.js"],
+  action: "Play it",
+  tabs: [{ id: "play", label: "Play", href: "/my-game" }], // add { label: "Write-up", ... } for a "How it works" link
+  links: [{ label: "Code", href: "https://github.com/..." }],
+  media: { type: "image", src: "/my-game.webp", alt: "What the picture shows", width: 1600, height: 1000 },
+}
+```
+
+- For something interactive instead of a picture, add a component to `components/home/visuals.tsx` under the same slug.
+- A smaller project goes in `MORE_PROJECTS` in the same file; `href` is optional.
+- Awards, education and work history are in `lib/about.ts`. Keep them in step with `public/resume.pdf`.
+
+## Where the live pieces get their data
+
+- **Piano roll and drawing pad** use one real run of Melody Diffuser (`lib/melody-sample.ts`). The noise slider follows the model's own training schedule (`lib/diffusion.ts`).
+- **The Otto chart** is read from Otto's trained weights by `scripts/otto-river.ts`, which writes `lib/data/otto-river.json`. Run it again if Otto is retrained; the command is at the top of the script.
+- **The link preview** (`app/opengraph-image.png`) is a still of the home page.
 
 ## Develop
 
@@ -41,4 +73,4 @@ npm run dev                 # http://localhost:3000
 
 ## Stack
 
-Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Framer Motion · MediaPipe Hands · Tone.js · Replicate
+Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · MediaPipe Hands · Tone.js · Replicate

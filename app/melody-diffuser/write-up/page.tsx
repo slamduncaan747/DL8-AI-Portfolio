@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProjectBar } from "@/components/ProjectBar";
+import { NoiseRoll } from "@/components/home/NoiseRoll";
 import { Article, Facts, Sec, Table } from "@/components/WriteUp";
 import { project } from "@/lib/projects";
 import { MELODY } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Melody Diffuser — Write-up",
+  title: "How Melody Diffuser works",
   description: "How Melody Diffuser works: data, gesture labels, a gesture-conditioned diffusion transformer, and training.",
 };
 
@@ -25,10 +26,8 @@ export default function MelodyWriteUp() {
       <Article
         title="Melody Diffuser"
         subtitle="A gesture-conditioned discrete diffusion transformer for symbolic melody."
-        accent={p.accent}
       >
         <Facts
-          accent={p.accent}
           items={[
             ["32.2M", "parameters"],
             ["10M+", "training excerpts"],
@@ -78,6 +77,14 @@ x = x + attn`}</pre>
           <p>
             The forward process corrupts tokens by uniform replacement. Over T = 64 steps with a linear β schedule from 10⁻⁴ to 0.05, each token is replaced by a random token with probability 1 − ∏(1 − βₜ). The network is trained with cross-entropy to recover the original sequence at a random step. The gesture condition is dropped for 15% of training examples, which enables classifier-free guidance at generation time: a scale that trades off following the gesture against producing a natural melody.
           </p>
+          <figure className="mt-2">
+            <div className="on-cobalt overflow-hidden rounded-lg">
+              <NoiseRoll intro={false} />
+            </div>
+            <figcaption className="mt-3 text-[15.5px]">
+              A real output under the training schedule. Drag the slider to corrupt it, then play it to hear what the model has to undo. At step 64, four in five tokens are random.
+            </figcaption>
+          </figure>
         </Sec>
 
         <Sec title="Training">

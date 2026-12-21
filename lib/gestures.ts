@@ -1,4 +1,4 @@
-import type { ModeConfig } from "./types";
+import { MODE_CONFIGS, type ModeConfig } from "./types";
 
 /** The model always sees 64 gesture tokens: one per sixteenth note of a four-bar melody. */
 export const STEPS = 64;
@@ -66,4 +66,25 @@ export function classifyMovement(dy: number, dx: number, mode: ModeConfig): numb
   if (a < verticalHoldThresh) return 0;
   const size = a >= largeJumpPx ? 2 : a >= mediumJumpPx ? 1 : 0;
   return dy < 0 ? 2 + size : 5 + size;
+}
+
+/**
+ * Turn a drawn line into the model's 64 gesture tokens. `ys` holds one height
+ * per step, 0 at the top and 1 at the bottom. Each step is compared with the
+ * last height that made a gesture, so a gentle slope becomes a movement every
+ * few steps instead of disappearing into holds.
+ */
+export function tokensFromCurve(ys: number[]): number[] {
+  let from = ys[0];
+  return ys.map((y) => {
+    const g = classifyMovement((y - from) * 720, 0, MODE_CONFIGS.expert);
+    if (g !== 0) from = y;
+    return g;
+  });
+}
+
+/** Gestures as they travel in a link: 64 digits from 0 to 7. */
+export const encodeGestures = (tokens: number[]) => tokens.join("");
+export function decodeGestures(s: string | undefined): number[] | null {
+  return s && s.length === STEPS && /^[0-7]+$/.test(s) ? Array.from(s, Number) : null;
 }

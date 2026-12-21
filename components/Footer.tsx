@@ -3,28 +3,34 @@ import { PROJECTS } from "@/lib/projects";
 import { SITE } from "@/lib/site";
 
 export function Footer() {
+  const out = [
+    { label: "GitHub", href: SITE.github },
+    { label: "LinkedIn", href: SITE.linkedin },
+    { label: "X", href: SITE.x },
+  ];
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--bg)]">
-      <div className="container flex flex-col justify-between gap-6 py-8 text-[13.5px] sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <span className="font-bold">DL8 AI</span>
-          <span className="text-[var(--gray-light)]">{SITE.author}</span>
-        </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[var(--gray)]" aria-label="Footer">
+    <footer className="on-night">
+      <div className="container flex flex-col justify-between gap-5 py-10 text-[15px] sm:flex-row sm:items-center">
+        <Link href="/" className="font-[640]">
+          {SITE.author}
+        </Link>
+        <nav className="flex flex-wrap gap-x-7 gap-y-3 text-[var(--chalk-2)]" aria-label="Footer">
           {PROJECTS.map((p) => (
-            <Link key={p.slug} href={`/${p.slug}`} className="hover:text-[var(--black)]">
+            <Link key={p.slug} href={p.tabs[0].href} className="hover:text-white">
               {p.name}
             </Link>
           ))}
-          <a href={`mailto:${SITE.email}`} className="hover:text-[var(--black)]">
+          <a href={SITE.resume} target="_blank" rel="noopener" className="hover:text-white">
+            Résumé
+          </a>
+          <a href={`mailto:${SITE.email}`} className="hover:text-white">
             Email
           </a>
-          <a href={SITE.github} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--black)]">
-            GitHub ↗
-          </a>
-          <a href={SITE.x} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--black)]">
-            X ↗
-          </a>
+          {out.map((l) => (
+            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+              {l.label}
+            </a>
+          ))}
         </nav>
       </div>
     </footer>

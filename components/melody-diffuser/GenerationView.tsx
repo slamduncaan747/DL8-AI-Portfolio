@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GenerationResult } from "@/lib/types";
+import { NoiseRoll } from "@/components/home/NoiseRoll";
 import { Contour } from "./Contour";
 
 interface GenerationViewProps {
@@ -93,8 +94,8 @@ export function GenerationView({ tokens, onComplete, onRetake, onBack }: Generat
 
   return (
     <div className="mx-auto max-w-lg">
-      <h2 className="mb-1 text-center text-xl font-semibold">{status === "failed" ? "Something went wrong" : "Writing your melody"}</h2>
-      <p className="mb-8 text-center text-sm text-[var(--text-secondary)]">
+      <h2 className="mb-2 text-center text-[1.75rem]">{status === "failed" ? "Something went wrong" : "Writing your melody"}</h2>
+      <p className="mb-8 text-center text-[var(--text-secondary)]">
         {status === "failed" ? error : "The model is writing a melody that follows the shape you drew."}
       </p>
 
@@ -107,7 +108,7 @@ export function GenerationView({ tokens, onComplete, onRetake, onBack }: Generat
         <>
           <ol className="mb-6 space-y-2">
             {steps.map((s) => (
-              <li key={s.label} className="flex items-center gap-3 text-sm">
+              <li key={s.label} className="flex items-center gap-3 text-[16px]">
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] ${
                     s.state === "done" ? "border-[var(--blue)] bg-[var(--blue)] text-white" : s.state === "active" ? "border-[var(--blue)]" : "border-[var(--border)]"
@@ -120,12 +121,16 @@ export function GenerationView({ tokens, onComplete, onRetake, onBack }: Generat
             ))}
           </ol>
           {status === "starting" && elapsed >= 8 && (
-            <p className="mb-6 rounded-md border border-[var(--border)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-              The model runs on a GPU that sleeps when nobody is using it. Waking it can take a few minutes; after that, a melody takes
-              seconds.
-            </p>
+            <div className="mb-6">
+              <p className="mb-4 text-[16px] text-[var(--text-secondary)]">
+                The model runs on a GPU that sleeps when nobody is using it. Waking it can take a few minutes; after that, a melody takes seconds. While you wait, here is one it wrote earlier:
+              </p>
+              <div className="on-cobalt overflow-hidden rounded-lg">
+                <NoiseRoll intro={false} />
+              </div>
+            </div>
           )}
-          <div className="flex items-center justify-between font-mono text-xs text-[var(--gray-light)]">
+          <div className="flex items-center justify-between text-[15px] tabular-nums text-[var(--gray-light)]">
             <span>{elapsed}s</span>
             <button onClick={onBack} className="hover:text-[var(--text-primary)]">
               Cancel

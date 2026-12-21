@@ -325,10 +325,10 @@ export function Tutorial({ onComplete, onSkip }: TutorialProps) {
     <div className="max-w-2xl mx-auto">
       {/* Progress */}
       <div className="flex items-center justify-between mb-3">
-        <span className="font-mono text-sm text-[var(--text-secondary)]">
+        <span className="tabular-nums text-sm text-[var(--text-secondary)]">
           Step {stepIndex + 1} of {STEPS.length}
         </span>
-        <button onClick={onSkip} className="font-mono text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        <button onClick={onSkip} className="tabular-nums text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
           Skip tutorial →
         </button>
       </div>
@@ -389,7 +389,7 @@ export function Tutorial({ onComplete, onSkip }: TutorialProps) {
                 <video ref={videoRef} className="hidden" playsInline muted />
                 <canvas ref={canvasRef} className="w-full h-full object-cover" />
                 {!cameraReady && (
-                  <div className="absolute inset-0 flex items-center justify-center text-white font-mono text-sm">
+                  <div className="absolute inset-0 flex items-center justify-center text-white tabular-nums text-sm">
                     Requesting camera access...
                   </div>
                 )}
@@ -431,7 +431,7 @@ export function Tutorial({ onComplete, onSkip }: TutorialProps) {
                 <canvas ref={canvasRef} className="w-full h-full object-cover" />
                 
                 {!handDetected && (
-                  <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-full font-mono text-sm shadow-lg">
+                  <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-full tabular-nums text-sm shadow-lg">
                     Position your hand in frame
                   </div>
                 )}
@@ -452,7 +452,7 @@ export function Tutorial({ onComplete, onSkip }: TutorialProps) {
                 </AnimatePresence>
               </div>
 
-              <div className="mt-4 font-mono text-sm">
+              <div className="mt-4 tabular-nums text-sm">
                 {handDetected ? (
                   currentGesture !== "none" ? (
                     <span className="text-green-500">✓ Detected: {currentGesture}</span>
@@ -495,7 +495,7 @@ export function Tutorial({ onComplete, onSkip }: TutorialProps) {
                 <canvas ref={canvasRef} className="w-full h-full object-cover" />
                 
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/75 px-5 py-2 rounded-full">
-                  <span className="text-white font-mono text-sm">
+                  <span className="text-white tabular-nums text-sm">
                     Next: <strong className="text-green-400">{PRACTICE_SEQUENCE[practiceIndex]?.toUpperCase()}</strong>
                   </span>
                 </div>

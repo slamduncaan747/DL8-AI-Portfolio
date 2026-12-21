@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { SITE } from "@/lib/site";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  axes: ["wdth"],
 });
 
 const mono = JetBrains_Mono({
@@ -16,24 +17,25 @@ const mono = JetBrains_Mono({
   weight: ["400", "500", "600"],
 });
 
+const title = "Duncan Larzelere: AI built from scratch";
+const description =
+  "Machine learning projects you can use in the browser: a diffusion model that writes melodies from a line you draw, and a poker AI that adapts to how you play.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://dl8ai.com"),
-  title: { default: "DL8 AI — Projects by Duncan Larzelere", template: "%s · DL8 AI" },
-  description: "Machine learning projects by Duncan Larzelere: Melody Diffuser, a gesture-conditioned diffusion model for melody, and Otto, an adaptive poker AI.",
-  openGraph: {
-    title: "DL8 AI — Projects by Duncan Larzelere",
-    description: "Melody Diffuser, a gesture-conditioned diffusion model for melody, and Otto, an adaptive poker AI.",
-    url: "https://dl8ai.com",
-    siteName: "DL8 AI",
-    type: "website",
-  },
+  title: { default: title, template: "%s · Duncan Larzelere" },
+  description,
+  authors: [{ name: SITE.author, url: "https://dl8ai.com" }],
+  openGraph: { title, description, url: "https://dl8ai.com", siteName: SITE.name, type: "website" },
   twitter: { card: "summary_large_image", creator: "@duncanlarz" },
 };
 
+export const viewport: Viewport = { themeColor: "#2036cf" };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${jakarta.variable} ${mono.variable} font-sans antialiased`}>
+    <html lang="en" className={`${archivo.variable} ${mono.variable}`} data-scroll-behavior="smooth">
+      <body>
         <Navigation />
         <main>{children}</main>
         <Footer />

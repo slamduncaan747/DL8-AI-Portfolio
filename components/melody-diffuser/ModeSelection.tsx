@@ -1,98 +1,82 @@
 "use client";
 
 import { MODE_CONFIGS, type ModeConfig } from "@/lib/types";
+import { ContourPad } from "./ContourPad";
 import type { InputSource } from "./GestureCapture";
 
 interface ModeSelectionProps {
+  /** a finished drawing, as 64 gesture tokens */
+  onDraw: (tokens: number[]) => void;
   input: InputSource;
   onInputChange: (input: InputSource) => void;
   onSelect: (mode: ModeConfig) => void;
   onTutorial: () => void;
 }
 
-const HOW = [
-  ["Move with the beat", "Raise or lower one finger in front of your camera, or move your mouse, while a metronome ticks."],
-  ["Each beat becomes a gesture", "How far you moved since the last beat is recorded: up, down or hold, in three sizes."],
-  ["The model writes a melody", "A diffusion model writes a four-bar melody whose pitch follows the shape you drew."],
-];
-
-export function ModeSelection({ input, onInputChange, onSelect, onTutorial }: ModeSelectionProps) {
+export function ModeSelection({ onDraw, input, onInputChange, onSelect, onTutorial }: ModeSelectionProps) {
+  const camera = input === "camera";
   return (
-    <div className="mx-auto max-w-2xl">
-      <h2 className="mb-2 text-2xl font-semibold">Compose a melody with your hand</h2>
-      <p className="mb-8 text-[var(--text-secondary)]">You draw the shape; the model fills in the notes.</p>
-
-      <ol className="mb-10 grid gap-4 sm:grid-cols-3">
-        {HOW.map(([title, body], i) => (
-          <li key={title} className="border-t border-[var(--black)] pt-3">
-            <div className="label mb-1">0{i + 1}</div>
-            <div className="mb-1 text-sm font-semibold">{title}</div>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{body}</p>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="label">Choose a mode</div>
-        <div role="radiogroup" aria-label="Input" className="flex rounded-md border border-[var(--border)] p-0.5 text-sm">
-          {(
-            [
-              ["camera", "Camera"],
-              ["pointer", "Mouse / touch"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              role="radio"
-              aria-checked={input === value}
-              onClick={() => onInputChange(value)}
-              className={`rounded px-3 py-1.5 transition-colors ${input === value ? "bg-[var(--black)] text-white" : "text-[var(--text-secondary)] hover:text-[var(--black)]"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <Choice
-          title="Tutorial"
-          tag="Start here"
-          body={input === "camera" ? "Learn hold, up and down with the camera, one at a time. About a minute." : "The tutorial uses the camera. Switch to Camera to try it."}
-          onClick={onTutorial}
-          disabled={input !== "camera"}
-        />
-        <Choice title="Beginner" body="8 beats, one every 1.4 seconds. Each beat becomes a half note." onClick={() => onSelect(MODE_CONFIGS.beginner)} />
-        <Choice title="Expert" body="64 beats at sixteenth-note speed, plus sideways movement to repeat a note. Full control over the rhythm." onClick={() => onSelect(MODE_CONFIGS.expert)} />
-      </div>
-
-      <p className="mt-6 text-xs text-[var(--gray-light)]">
-        {input === "camera"
-          ? "Uses your camera for hand tracking, which runs in your browser; video never leaves your device. Works best in good light."
-          : "Move your mouse, or drag a finger, up and down over the capture area."}{" "}
-        Turn your sound on for the metronome and playback.
+    <div>
+      <h1>Draw a shape, get a melody</h1>
+      <p className="mt-4 max-w-[60ch] text-[18px] text-[var(--text-secondary)]">
+        You set where the tune rises and falls. A diffusion model, starting from noise, writes four bars that follow it.
       </p>
+
+      <div className="mt-10 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
+        <ContourPad onGenerate={onDraw} />
+
+        <section aria-labelledby="conduct">
+          <h2 id="conduct" className="text-[1.5rem]">
+            Or conduct it in time
+          </h2>
+          <p className="mt-2 text-[var(--text-secondary)]">Move to a metronome and the rhythm becomes yours too.</p>
+
+          <div role="radiogroup" aria-label="Input" className="mt-5 inline-flex rounded-md border border-[var(--line)] bg-[var(--surface)] p-1 text-[15.5px]">
+            {(
+              [
+                ["camera", "Camera"],
+                ["pointer", "Mouse or touch"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                role="radio"
+                aria-checked={input === value}
+                onClick={() => onInputChange(value)}
+                className={`min-h-10 rounded px-4 font-[560] transition-colors ${input === value ? "bg-[var(--ink)] text-white" : "text-[var(--text-secondary)] hover:text-[var(--ink)]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <ul className="mt-5 border-t border-[var(--line)]">
+            {camera && <Choice title="Tutorial" body="Learn hold, up and down in about a minute." onClick={onTutorial} />}
+            <Choice title="Beginner" body="8 slow beats, one every 1.4 seconds." onClick={() => onSelect(MODE_CONFIGS.beginner)} />
+            <Choice title="Expert" body="64 beats at sixteenth-note speed, with sideways movement to repeat a note." onClick={() => onSelect(MODE_CONFIGS.expert)} />
+          </ul>
+
+          <p className="mt-5 text-[15px] leading-snug text-[var(--gray-light)]">
+            {camera ? "Hand tracking runs in your browser, and video never leaves your device. Good light helps." : "Move up and down over the capture area."} Turn your sound on.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }
 
-function Choice({ title, tag, body, onClick, disabled }: { title: string; tag?: string; body: string; onClick: () => void; disabled?: boolean }) {
+function Choice({ title, body, onClick }: { title: string; body: string; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="group w-full rounded-lg border border-[var(--border)] p-5 text-left transition-colors hover:border-[var(--black)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[var(--border)]"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <div className="mb-1 flex items-center gap-3">
-            <span className="font-semibold">{title}</span>
-            {tag && <span className="tag">{tag}</span>}
-          </div>
-          <p className="text-sm text-[var(--text-secondary)]">{body}</p>
-        </div>
-        <span className="text-[var(--text-secondary)] transition-colors group-hover:text-[var(--black)]">→</span>
-      </div>
-    </button>
+    <li className="border-b border-[var(--line)]">
+      <button onClick={onClick} className="group flex w-full items-center justify-between gap-5 py-4 text-left">
+        <span>
+          <span className="block font-[620] group-hover:underline group-hover:underline-offset-4">{title}</span>
+          <span className="mt-0.5 block text-[15.5px] leading-snug text-[var(--text-secondary)]">{body}</span>
+        </span>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-[var(--ink-3)] group-hover:text-[var(--ink)]">
+          <path d="M4 10h12M11 5l5 5-5 5" />
+        </svg>
+      </button>
+    </li>
   );
 }

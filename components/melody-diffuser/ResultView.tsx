@@ -81,8 +81,8 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mb-6 text-center">
-        <h2 className="mb-2 text-2xl font-semibold">Your melody</h2>
-        <p className="text-sm text-[var(--text-secondary)]">
+        <h2 className="mb-2 text-[1.75rem]">Your melody</h2>
+        <p className="text-[16px] text-[var(--text-secondary)]">
           {analysis.noteCount} notes · {midiToNoteName(analysis.pitchRange.min)}–{midiToNoteName(analysis.pitchRange.max)} · 4 bars at 75 BPM
         </p>
       </div>
@@ -101,7 +101,7 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
             )}
           </button>
           <div className="min-w-[140px] flex-1">
-            <div className="mb-1.5 font-mono text-xs text-[var(--text-secondary)]">
+            <div className="mb-1.5 tabular-nums text-xs text-[var(--text-secondary)]">
               {playing && step !== null ? `Bar ${Math.floor(step / 16) + 1} · beat ${Math.floor((step % 16) / 4) + 1}` : "Press play · sound on"}
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-[var(--border)]">
@@ -122,7 +122,7 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
                   const pitch = hi - i;
                   const name = midiToNoteName(pitch);
                   return (
-                    <div key={pitch} className="flex items-center justify-end pr-1.5 font-mono text-[9px] text-[var(--gray-light)]" style={{ height: `${100 / rows}%` }}>
+                    <div key={pitch} className="flex items-center justify-end pr-1.5 tabular-nums text-[9px] text-[var(--gray-light)]" style={{ height: `${100 / rows}%` }}>
                       {name.startsWith("C") && !name.includes("#") ? name : ""}
                     </div>
                   );
@@ -171,7 +171,7 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
                 <div
                   key={i}
                   title={`Step ${i + 1}: ${GESTURE_LABEL[g]}`}
-                  className="flex h-6 flex-1 items-center justify-center font-mono text-[11px] font-bold"
+                  className="flex h-6 flex-1 items-center justify-center tabular-nums text-[11px] font-bold"
                   style={{ color: g === 0 ? "var(--border)" : GESTURE_COLORS[g], background: step === i ? "var(--bg-card)" : undefined }}
                 >
                   {g === 0 ? "·" : GESTURE_SYMBOL[g]}
@@ -181,7 +181,7 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-[var(--border)] px-4 py-3 text-[14.5px] text-[var(--text-secondary)]">
           <span>
             <span className="mr-1.5 inline-block h-2 w-4 rounded-sm bg-[var(--blue)] align-middle" />
             Notes the model wrote
@@ -196,9 +196,9 @@ export function ResultView({ result, tokens, onReset, onTryAgain }: ResultViewPr
 
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button onClick={onTryAgain} className="btn btn-melody">
-          Record another
+          Try another
         </button>
-        <button onClick={onReset} className="font-mono text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        <button onClick={onReset} className="tabular-nums text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
           Change mode
         </button>
       </div>

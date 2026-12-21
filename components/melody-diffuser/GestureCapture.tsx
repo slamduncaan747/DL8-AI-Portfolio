@@ -338,7 +338,7 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <span className="font-semibold">{mode.name}</span>
-          <span className="ml-2 font-mono text-sm text-[var(--text-secondary)]">
+          <span className="ml-2 tabular-nums text-sm text-[var(--text-secondary)]">
             {gestures.length}/{mode.seqLen} beats
           </span>
         </div>
@@ -360,7 +360,7 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
 
         {phase === "loading" && (
           <Overlay>
-            <div className="font-mono text-sm text-white/80">{loadingText}</div>
+            <div className="tabular-nums text-sm text-white/80">{loadingText}</div>
           </Overlay>
         )}
 
@@ -384,14 +384,14 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
         {phase === "countdown" && (
           <Overlay>
             <div className="text-center">
-              <div className="font-mono text-7xl font-bold text-white">{count}</div>
-              <div className="mt-2 font-mono text-sm text-white/70">Feel the beat…</div>
+              <div className="tabular-nums text-7xl font-bold text-white">{count}</div>
+              <div className="mt-2 tabular-nums text-sm text-white/70">Feel the beat…</div>
             </div>
           </Overlay>
         )}
 
         {phase === "capturing" && (
-          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded px-3 py-1.5 font-mono text-sm font-semibold text-white" style={{ background: GESTURE_COLORS[live] }}>
+          <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded px-3 py-1.5 tabular-nums text-sm font-semibold text-white" style={{ background: GESTURE_COLORS[live] }}>
             <span>{GESTURE_SYMBOL[live]}</span>
             {GESTURE_LABEL[live]}
           </div>
@@ -399,7 +399,7 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
 
         {input === "camera" && !handVisible && (phase === "capturing" || phase === "countdown") && (
           <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center">
-            <span className="rounded bg-black/75 px-3 py-2 font-mono text-sm text-white">Can&apos;t see your hand: recording holds</span>
+            <span className="rounded bg-black/75 px-3 py-2 tabular-nums text-sm text-white">Can&apos;t see your hand: recording holds</span>
           </div>
         )}
 
@@ -420,7 +420,7 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
             <div
               key={i}
               title={filled ? GESTURE_LABEL[g] : undefined}
-              className={`flex items-center justify-center rounded font-mono font-bold text-white ${big ? "h-11 text-lg" : "h-5 text-[10px]"}`}
+              className={`flex items-center justify-center rounded tabular-nums font-bold text-white ${big ? "h-11 text-lg" : "h-5 text-[10px]"}`}
               style={{
                 background: filled ? GESTURE_COLORS[g] : "transparent",
                 border: filled ? "none" : `1px ${current ? "solid var(--black)" : "dashed var(--border)"}`,
@@ -434,11 +434,11 @@ export function GestureCapture({ mode, input, onComplete, onCancel, onUsePointer
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         {input === "camera" && phase !== "done" && (
-          <button onClick={onUsePointer} className="font-mono text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+          <button onClick={onUsePointer} className="tabular-nums text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
             Use mouse or touch instead
           </button>
         )}
-        <button onClick={onCancel} className="font-mono text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        <button onClick={onCancel} className="tabular-nums text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
           Cancel
         </button>
       </div>

@@ -8,20 +8,14 @@ import type { Project } from "@/lib/projects";
  */
 export function ProjectBar({ project: p, active, onTab }: { project: Project; active: string; onTab?: (id: string) => void }) {
   return (
-    <div className="border-b border-[var(--border)] bg-[var(--bg)]/95">
-      <div className="container flex flex-wrap items-center gap-x-8 gap-y-1 pt-3 sm:h-14 sm:flex-nowrap sm:pt-0">
-        <div className="flex min-w-0 items-baseline gap-3">
-          <span className="font-mono text-[11px]" style={{ color: p.accent }}>
-            {p.index}
-          </span>
-          <span className="font-bold">{p.name}</span>
-          <span className="hidden truncate text-[14px] text-[var(--gray-light)] lg:inline">{p.tagline}</span>
-        </div>
-        <nav aria-label={`${p.name} sections`} className="-mx-1 flex w-full gap-1 overflow-x-auto sm:ml-auto sm:w-auto">
+    <div className="border-b border-[var(--line)] bg-[var(--surface)]">
+      <div className="container flex flex-wrap items-center gap-x-8 pt-3 sm:h-14 sm:flex-nowrap sm:pt-0">
+        <p className="shrink-0 text-[17px] font-[660]">{p.name}</p>
+        <nav aria-label={`${p.name} sections`} className="-mx-3 flex w-full overflow-x-auto sm:mx-0 sm:w-auto">
           {p.tabs.map((t) => {
             const on = t.id === active;
-            const cls = `relative shrink-0 px-3 py-3 text-[14px] font-medium transition-colors sm:py-[18px] ${on ? "text-[var(--black)]" : "text-[var(--gray-light)] hover:text-[var(--black)]"}`;
-            const bar = on && <span className="absolute inset-x-3 bottom-0 h-[2px]" style={{ background: p.accent }} />;
+            const cls = `relative flex min-h-12 shrink-0 items-center px-3 text-[15.5px] font-[560] sm:h-14 ${on ? "text-[var(--ink)]" : "text-[var(--ink-2)] hover:text-[var(--ink)]"}`;
+            const bar = on && <span className="absolute inset-x-3 bottom-0 h-[3px]" style={{ background: p.accent }} />;
             return onTab ? (
               <button key={t.id} type="button" onClick={() => onTab(t.id)} aria-current={on ? "page" : undefined} className={cls}>
                 {t.label}
@@ -35,10 +29,10 @@ export function ProjectBar({ project: p, active, onTab }: { project: Project; ac
             );
           })}
         </nav>
-        <div className="hidden shrink-0 items-center gap-5 text-[13.5px] sm:flex">
+        <div className="ml-auto hidden shrink-0 items-center gap-6 text-[15.5px] sm:flex">
           {p.links.map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-[var(--gray)] hover:text-[var(--black)]">
-              {l.label} ↗
+            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="textlink text-[var(--ink-2)]">
+              {l.label}
             </a>
           ))}
         </div>

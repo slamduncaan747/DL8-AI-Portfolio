@@ -3,7 +3,9 @@ export const SITE = {
   name: "DL8 AI",
   author: "Duncan Larzelere",
   email: "duncan.larzelere@gmail.com",
+  resume: "/resume.pdf",
   github: "https://github.com/slamduncaan747",
+  linkedin: "https://www.linkedin.com/in/duncan-larzelere",
   x: "https://x.com/duncanlarz",
 };
 
