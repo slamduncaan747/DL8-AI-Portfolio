@@ -1,27 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  /* paper and ink */
-  --paper: #f6f7fa;
+  /* the site itself is black and white; each demo brings its own color */
+  --paper: #ffffff;
   --surface: #ffffff;
-  --shade: #e9ecf3;
-  --ink: #11141a;
-  --ink-2: #434a59;
-  --ink-3: #636b7b;
-  --line: #d6dbe5;
+  --shade: #f1f1ef;
+  --ink: #121212;
+  --ink-2: #474747;
+  --ink-3: #686868;
+  --line: #d9d9d6;
 
-  /* the two DL8 colors */
   --cobalt: #2036cf;
   --cobalt-deep: #1829a6;
-  --orange: #f0763a;
-  --sky: #a5d7e8;
-
-  /* the dark band */
-  --night: #121417;
-  --night-2: #1d2126;
-  --night-line: #333a44;
-  --chalk: #f2f4f8;
-  --chalk-2: #b4bcc9;
+  --orange: #ff7a3c;
+  --yellow: #ffcf4a;
 
   /* names used by the Melody Diffuser demo components */
   --bg: var(--paper);
@@ -36,13 +28,22 @@
   --navy: var(--ink);
   --text-primary: var(--ink);
   --text-secondary: var(--ink-2);
+
+  --bar: 60px;
+  --glide: cubic-bezier(0.22, 0.9, 0.24, 1);
 }
 
 @theme inline {
   --color-background: var(--paper);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --font-display: var(--font-anybody), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* hard edges everywhere, like the wall */
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
 }
 
 html {
@@ -58,7 +59,7 @@ html {
 body {
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 17px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -70,19 +71,20 @@ body {
   h3 {
     text-wrap: balance;
   }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 720;
+    font-stretch: 104%;
+    letter-spacing: -0.022em;
+  }
   h1 {
-    font-size: clamp(2.25rem, 4.6vw, 3.5rem);
-    font-weight: 680;
-    font-stretch: 112%;
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+    font-size: clamp(2.25rem, 4.8vw, 4rem);
+    line-height: 1;
   }
   h2 {
-    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
-    font-weight: 660;
-    font-stretch: 110%;
-    line-height: 1.06;
-    letter-spacing: -0.025em;
+    font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+    line-height: 1.05;
   }
   h3 {
     font-size: 1.125rem;
@@ -95,44 +97,31 @@ body {
 }
 
 @layer components {
-  /* the opening line of the site */
-  .display {
-    font-size: clamp(2.75rem, 6.6vw, 6rem);
-    font-weight: 690;
-    font-stretch: 116%;
-    line-height: 0.96;
-    letter-spacing: -0.04em;
-  }
   /* figures that carry a result */
   .figure {
+    font-family: var(--font-display);
     font-size: clamp(1.75rem, 2.7vw, 2.25rem);
-    font-weight: 660;
-    font-stretch: 112%;
+    font-weight: 720;
     line-height: 1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
   }
 
-  .label,
-  .tag {
-    font-size: 14px;
+  .label {
+    font-size: 15px;
     font-weight: 560;
     color: var(--ink-3);
-  }
-  .tag {
-    color: var(--cobalt);
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    min-height: 48px;
+    gap: 10px;
+    min-height: 50px;
     padding-inline: 22px;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 620;
-    border-radius: 6px;
-    border: 1.5px solid transparent;
+    border: 2px solid transparent;
     white-space: nowrap;
     cursor: pointer;
     transition:
@@ -152,7 +141,7 @@ body {
     color: #fff;
   }
   .btn-primary:hover {
-    background: #2a303b;
+    background: #333;
   }
   .btn-melody {
     background: var(--cobalt);
@@ -161,35 +150,18 @@ body {
   .btn-melody:hover {
     background: var(--cobalt-deep);
   }
-  .btn-otto {
-    background: var(--orange);
-    color: var(--night);
-  }
-  .btn-otto:hover {
-    background: #ff8c52;
-  }
   .btn-white {
     background: #fff;
-    color: var(--ink);
+    color: #121212;
   }
   .btn-white:hover {
-    background: #dfe4ff;
+    background: #e6e6e6;
   }
   .btn-ghost {
-    border-color: var(--line);
-    color: var(--ink);
+    border-color: color-mix(in srgb, currentColor 45%, transparent);
   }
   .btn-ghost:hover {
-    border-color: var(--ink);
-  }
-  .on-cobalt .btn-ghost,
-  .on-night .btn-ghost {
-    border-color: rgb(255 255 255 / 0.4);
-    color: #fff;
-  }
-  .on-cobalt .btn-ghost:hover,
-  .on-night .btn-ghost:hover {
-    border-color: #fff;
+    border-color: currentColor;
   }
 
   .textlink {
@@ -197,86 +169,339 @@ body {
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 5px;
-    text-decoration-color: color-mix(in srgb, currentColor 32%, transparent);
+    text-decoration-color: color-mix(in srgb, currentColor 36%, transparent);
     transition: text-decoration-color 0.15s;
   }
   .textlink:hover {
     text-decoration-color: currentColor;
   }
+
+  /* a full-bleed band in a demo's color */
+  .band h2 {
+    font-size: clamp(2.25rem, 5.4vw, 4.75rem);
+    line-height: 0.98;
+  }
+  /* a row of choices, one of them on */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .choices button {
+    min-height: 44px;
+    padding-inline: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    border: 2px solid color-mix(in srgb, currentColor 40%, transparent);
+    transition: border-color 0.15s;
+  }
+  .choices button:hover {
+    border-color: currentColor;
+  }
+  .choices button[aria-checked="true"] {
+    border-color: var(--on, #121212);
+    background: var(--on, #121212);
+    color: var(--on-ink, #fff);
+  }
 }
 
 .container {
-  max-width: 1280px;
+  max-width: 1400px;
   margin-inline: auto;
   /* inline only, so Tailwind's py-/pt- utilities still apply */
-  padding-inline: clamp(20px, 4vw, 40px);
+  padding-inline: clamp(20px, 3.4vw, 48px);
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus, var(--cobalt));
+  outline: 3px solid var(--focus, var(--cobalt));
   outline-offset: 3px;
-  border-radius: 4px;
+}
+.on-white-ink {
+  --focus: #fff;
+  color: #fff;
+}
+.on-black-ink {
+  --focus: #121212;
+  color: #121212;
 }
 .on-cobalt {
   --focus: #fff;
   background: var(--cobalt);
   color: #fff;
 }
-.on-night {
-  --focus: var(--orange);
-  background: var(--night);
-  color: var(--chalk);
+
+/* ---------------------------------------------------------------- the wall
+   Five strips of footage, edge to edge. One is open; the rest wait at a
+   fixed width. The footage never rescales, it only slides, so what a closed
+   strip shows is a window onto the same picture. */
+.wall {
+  container-type: size;
+  display: flex;
+  height: calc(100svh - var(--bar));
+  min-height: 500px;
+  overflow: hidden;
+  background: #121212;
+}
+.strip {
+  --shut: clamp(92px, 10.4cqw, 184px);
+  --open: calc(100cqw - (var(--count) - 1) * var(--shut));
+  --film: max(var(--open), 100cqh);
+  --w: var(--shut);
+  --at: var(--fx);
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: 100%;
+  overflow: hidden;
+  background: var(--color);
+  --focus: #fff;
+  transition: width 0.62s var(--glide);
+}
+.strip[data-open="true"] {
+  --w: var(--open);
+  --at: 0.5;
+}
+.strip:focus-visible {
+  outline-offset: -6px;
+}
+.strip .film {
+  position: absolute;
+  left: 0;
+  top: calc((100cqh - var(--film)) * var(--fy));
+  width: var(--film);
+  height: var(--film);
+  max-width: none;
+  /* keep the focus in the middle of the strip, but never past the footage's edge */
+  transform: translateX(clamp(calc(var(--w) - var(--film)), calc(var(--w) / 2 - var(--film) * var(--at)), 0px));
+  transition: transform 0.62s var(--glide);
+  object-fit: cover;
+}
+.strip .wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--top), transparent clamp(150px, 30%, 300px));
+}
+.strip .floor {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--color) 6%, transparent 46%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.strip .name {
+  position: absolute;
+  left: clamp(12px, 1.15cqw, 20px);
+  top: clamp(14px, 1.3cqw, 24px);
+  font-family: var(--font-display);
+  font-weight: 760;
+  font-stretch: 50%;
+  font-size: calc((var(--shut) - 24px) / 2.95);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  color: var(--name);
+  transition:
+    font-stretch 0.62s var(--glide),
+    font-size 0.62s var(--glide);
+}
+.strip .name span {
+  display: block;
+}
+.strip[data-open="true"] .name {
+  font-stretch: 150%;
+  font-size: clamp(52px, 6.7cqw, 132px);
+  /* the wide letters stand taller than their line */
+  translate: 0 0.1em;
+}
+.strip .say {
+  position: absolute;
+  left: clamp(16px, 1.6cqw, 28px);
+  bottom: clamp(16px, 1.7cqw, 30px);
+  width: calc(var(--open) - 2 * clamp(16px, 1.6cqw, 28px));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  color: var(--say);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.strip .say > span:first-child {
+  max-width: 34ch;
+  font-size: clamp(18px, 1.6cqw, 25px);
+  font-weight: 540;
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+.strip .go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding-inline: 24px;
+  font-size: 19px;
+  font-weight: 640;
+  background: var(--say);
+  color: var(--color);
+}
+.strip[data-open="true"] .say {
+  opacity: 1;
+  transition: opacity 0.35s 0.22s;
+}
+.strip[data-open="true"] .floor {
+  opacity: 1;
+}
+.strip:not([data-open="true"]):hover .film {
+  filter: brightness(1.08);
 }
 
-/* the noise slider */
+/* a chosen strip takes the whole wall before its page opens */
+.wall[data-leaving="true"] .strip {
+  --w: 0px;
+  transition-duration: 0.4s;
+}
+.wall[data-leaving="true"] .strip[data-open="true"] {
+  --w: 100cqw;
+}
+.wall[data-leaving="true"] .strip[data-open="true"] .film {
+  --film: max(100cqw, 100cqh);
+  transition: none;
+}
+
+/* phones: the same strips lie down and stack */
+@media (max-width: 759px) {
+  .wall {
+    container-type: inline-size;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  .strip,
+  .strip[data-open="true"] {
+    width: 100%;
+    height: max(280px, 76cqw);
+    transition: none;
+  }
+  .strip .film {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    object-position: 50% calc(var(--fy) * 100%);
+    transition: none;
+  }
+  .strip .wash {
+    background: linear-gradient(to bottom, var(--top), transparent 42%);
+  }
+  .strip .floor {
+    background: linear-gradient(to top, var(--color) 14%, transparent 52%);
+  }
+  .strip .name,
+  .strip[data-open="true"] .name {
+    left: 18px;
+    top: 16px;
+    font-size: clamp(40px, 13cqw, 76px);
+    transition: font-stretch 0.7s var(--glide);
+  }
+  .strip .name span {
+    display: inline;
+  }
+  .strip .name span + span::before {
+    content: " ";
+  }
+  .strip[data-open="true"] .name {
+    font-stretch: 112%;
+    translate: none;
+  }
+  .strip .say,
+  .strip[data-open="true"] .say {
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
+    width: auto;
+    gap: 16px;
+    opacity: 1;
+  }
+  /* the arrow is always there; the line comes with the strip that is open */
+  .strip .say > span:first-child {
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .strip[data-open="true"] .say > span:first-child {
+    opacity: 1;
+  }
+  .strip .say > span:first-child {
+    font-size: 16.5px;
+    line-height: 1.32;
+  }
+  .strip .go {
+    width: 48px;
+    min-height: 48px;
+    justify-content: center;
+    padding: 0;
+  }
+  .strip .go > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .wall[data-leaving="true"] .strip {
+    --w: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip,
+  .strip .film,
+  .strip .name,
+  .strip .say,
+  .strip .floor {
+    transition: none !important;
+  }
+}
+
+/* sliders */
 .slider {
   appearance: none;
-  height: 28px;
+  height: 32px;
   background: transparent;
   cursor: grab;
-  --track: rgb(255 255 255 / 0.35);
 }
 .slider:active {
   cursor: grabbing;
 }
 .slider::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
-  background: var(--track);
+  height: 4px;
+  background: color-mix(in srgb, currentColor 38%, transparent);
 }
 .slider::-moz-range-track {
-  height: 3px;
-  border-radius: 2px;
-  background: var(--track);
+  height: 4px;
+  background: color-mix(in srgb, currentColor 38%, transparent);
 }
 .slider::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
-  height: 26px;
-  margin-top: -11.5px;
-  border-radius: 4px;
-  background: var(--orange);
+  height: 30px;
+  margin-top: -13px;
+  background: var(--thumb, currentColor);
 }
 .slider::-moz-range-thumb {
   width: 14px;
-  height: 26px;
+  height: 30px;
   border: 0;
-  border-radius: 4px;
-  background: var(--orange);
+  border-radius: 0;
+  background: var(--thumb, currentColor);
 }
 
 pre {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  background: var(--shade);
   padding: 16px 18px;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-family: var(--font-mono);
   font-size: 13.5px;
   overflow-x: auto;
   line-height: 1.6;
 }
 
 ::selection {
-  background: var(--orange);
-  color: var(--night);
+  background: var(--yellow);
+  color: #121212;
 }

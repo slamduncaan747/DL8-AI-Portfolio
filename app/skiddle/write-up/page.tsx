@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { DemoBar } from "@/components/DemoBar";
+import { Article, Facts, Sec, Table } from "@/components/WriteUp";
+import { demo } from "@/lib/demos";
+import { SKIDDLE } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "How Skiddle's AI learned to ski",
+  description: "Reinforcement learning on a browser game's own physics: what the skier sees, how it is scored, the loophole it found and how it was closed.",
+};
+
+export default function SkiddleWriteUp() {
+  return (
+    <>
+      <DemoBar demo={demo("skiddle")} active="write-up" />
+      <Article title="How the skier learned" subtitle="Skiddle is a downhill racer that runs in the browser. Its AI was trained on the same code that runs the game, and races under the same rules.">
+        <Facts
+          items={[
+            ["98", "numbers it sees"],
+            ["9", "moves to choose from"],
+            ["20", "decisions a second"],
+            ["30,345", "weights"],
+          ]}
+        />
+
+        <Sec title="Training on the real game">
+          <p>
+            Copying a game&rsquo;s physics into Python is the usual way to train an agent, and the copy is usually a little wrong. Here nothing was copied. A Python trainer (PPO, in PyTorch) talks to a Node process that runs the game&rsquo;s own ski controller, gates and clock. The finished network is saved as a JSON file, and the game runs it with a few lines of JavaScript.
+          </p>
+        </Sec>
+
+        <Sec title="What it sees">
+          <p>
+            It gets no picture. Three game ticks at a time it reads 98 numbers: its speed, slip and edge pressure, where the lane goes 10, 25 and 45 metres ahead, the next gates and jumps, and a coarse grid of the snow in front. It answers with a direction and a stance: left, straight or right, and glide, tuck or brake. It is never told which track it is on, so one network has to ski them all.
+          </p>
+        </Sec>
+
+        <Sec title="The score is the clock">
+          <pre className="whitespace-pre-wrap">{`reward = distance / 25 m/s  -  time  -  2 × missed gates  +  bonus gates  +  shaping`}</pre>
+          <p>
+            Added up over a run, that is how many seconds the skier beat a steady 25 m/s by. What the network is paid for and what the leaderboard shows are the same thing. Shaping adds a pull towards the next gate and a tiny cost for flicking from left to right.
+          </p>
+        </Sec>
+
+        <Sec title="The loophole it found">
+          <p>
+            Early on, one run learned to tuck straight down the left edge of a slalom. That passes every red gate, misses every blue one, and is quick. Giving it up for a real slalom line costs time before it pays, so the network never did. More random exploration didn&rsquo;t help. A harsher penalty made things worse: the skier learned to crawl.
+          </p>
+          <p>
+            Two changes fixed it. For the first stretch of training a missed gate ends the run, with the rest of the course charged at a set pace so that crashing out never pays. And the network now starts by copying the key presses of the best scripted skiers, then improves on them.
+          </p>
+        </Sec>
+
+        <Sec title="Where it stands">
+          <p>The network that races in the game trained for 15 million steps on every kind of map, then was tuned four more times as new tracks arrived.</p>
+          <Table
+            head={["Test", "Result"]}
+            rows={[
+              ["All 33 courses", "finished with no falls and no penalties"],
+              ["30 daily layouts", "2 gold, 20 silver and 8 bronze medals"],
+              ["Kicker Canyon, 20 rivals", "1st, 46.38 s against 46.63 s"],
+              ["Fox Run, 20 rivals", "2nd, 0.10 s behind the best scripted skier"],
+              ["Knife Edge, 20 rivals", "2nd, 0.42 s behind"],
+            ]}
+          />
+          <p>
+            It still has blind spots. Trees reach it only through the coarse grid, and it cannot tell which edges of a track drop away. The best scripted skier, which follows a planned racing line, beats it on several courses.
+          </p>
+        </Sec>
+
+        <div className="mt-12 flex flex-wrap gap-3">
+          <Link href="/skiddle/watch" className="btn btn-primary">
+            Watch it race
+          </Link>
+          <Link href="/skiddle" className="btn btn-ghost">
+            Race it yourself
+          </Link>
+          <a href={`${SKIDDLE.code}/tree/main/rl`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            Training code
+          </a>
+        </div>
+      </Article>
+    </>
+  );
+}

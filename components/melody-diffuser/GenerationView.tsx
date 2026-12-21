@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GenerationResult } from "@/lib/types";
-import { NoiseRoll } from "@/components/home/NoiseRoll";
+import { NoiseRoll } from "@/components/lab/NoiseRoll";
 import { Contour } from "./Contour";
 
 interface GenerationViewProps {

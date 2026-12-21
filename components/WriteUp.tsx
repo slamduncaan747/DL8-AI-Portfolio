@@ -3,13 +3,15 @@ import type { ReactNode } from "react";
 /** Building blocks for a project write-up page. */
 export function Article({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
-    <article className="container pb-24 pt-12 sm:pt-16">
-      <div className="mx-auto max-w-[760px]">
-        <h1>How {title} works</h1>
-        <p className="mt-5 text-[clamp(1.125rem,1.7vw,1.375rem)] leading-[1.4] text-[var(--ink-2)]">{subtitle}</p>
-        {children}
-      </div>
-    </article>
+    <main>
+      <article className="container pb-24 pt-12 sm:pt-20">
+        <div className="mx-auto max-w-[780px]">
+          <h1>{title}</h1>
+          <p className="mt-5 text-[clamp(1.125rem,1.7vw,1.375rem)] leading-[1.4] text-[var(--ink-2)]">{subtitle}</p>
+          {children}
+        </div>
+      </article>
+    </main>
   );
 }
 

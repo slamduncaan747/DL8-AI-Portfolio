@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ProjectBar } from "@/components/ProjectBar";
-import { NoiseRoll } from "@/components/home/NoiseRoll";
+import { DemoBar } from "@/components/DemoBar";
+import { NoiseRoll } from "@/components/lab/NoiseRoll";
 import { Article, Facts, Sec, Table } from "@/components/WriteUp";
-import { project } from "@/lib/projects";
+import { demo } from "@/lib/demos";
 import { MELODY } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,12 +19,11 @@ const GESTURES: Array<[string, string, string]> = [
 ];
 
 export default function MelodyWriteUp() {
-  const p = project("melody-diffuser");
   return (
     <>
-      <ProjectBar project={p} active="write-up" />
+      <DemoBar demo={demo("melody-diffuser")} active="write-up" />
       <Article
-        title="Melody Diffuser"
+        title="How Melody Diffuser works"
         subtitle="A gesture-conditioned discrete diffusion transformer for symbolic melody."
       >
         <Facts
@@ -119,10 +118,10 @@ x = x + attn`}</pre>
             Paper (PDF)
           </a>
           <a href={MELODY.code} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-            Code ↗
+            Code
           </a>
           <a href={MELODY.weights} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
-            Weights ↗
+            Weights
           </a>
         </div>
       </Article>

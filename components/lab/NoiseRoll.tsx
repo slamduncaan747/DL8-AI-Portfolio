@@ -32,7 +32,8 @@ function readRow(t: number) {
 
 /**
  * A real Melody Diffuser output on a piano roll, with the model's own noise
- * schedule on a slider. It opens as noise and resolves into the melody; the
+ * schedule on a slider. It opens as noise and resolves into the melody when
+ * it comes into view; the
  * slider takes it back, and it plays whatever is on screen at the time.
  */
 export function NoiseRoll({ className = "", intro = true }: { className?: string; intro?: boolean }) {
@@ -101,7 +102,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
         t.current = 0;
         zoom = 0;
-      } else introFrom.current = performance.now() + 500;
+      }
     }
 
     const draw = (w: number, h: number) => {
@@ -140,14 +141,14 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
         const r = Math.round(mix(255, 132, c.noise));
         const g = Math.round(mix(255, 148, c.noise));
         ctx.globalAlpha = c.on;
-        ctx.fillStyle = lit ? "#ff8a4f" : `rgb(${r},${g},255)`;
+        ctx.fillStyle = lit ? "#ffcf4a" : `rgb(${r},${g},255)`;
         ctx.beginPath();
         ctx.roundRect(x(i) + 1, y(c.pitch) + (row - nh) / 2 - row / 2, Math.max(2, cw - 2), nh, Math.min(3, nh / 2));
         ctx.fill();
       });
       ctx.globalAlpha = 1;
       if (at !== null) {
-        ctx.fillStyle = "#ff8a4f";
+        ctx.fillStyle = "#ffcf4a";
         ctx.fillRect(x(at) - 1, 0, 2, h);
       }
     };
@@ -195,6 +196,18 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
       wake.current();
     });
     size.observe(el);
+    // the noise settles into the tune the first time the roll is properly in view
+    const start = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        start.disconnect();
+        if (t.current !== T) return;
+        introFrom.current = performance.now() + 700;
+        wake.current();
+      },
+      { threshold: 0.7 },
+    );
+    if (intro) start.observe(el);
     const seen = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (visible) wake.current();
@@ -205,6 +218,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
     return () => {
       size.disconnect();
       seen.disconnect();
+      start.disconnect();
       cancelAnimationFrame(raf);
       raf = 0;
       visible = false;
@@ -231,9 +245,9 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
       <div className="border-t border-white/25">
         <div className="container flex flex-wrap items-center gap-x-8 gap-y-3 py-4">
           <button onClick={play} className="flex min-h-12 items-center gap-3 font-[620]" aria-pressed={playing}>
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--orange)] text-[var(--night)]">
+            <span className="flex h-14 w-14 items-center justify-center bg-[var(--yellow)] text-[#121212]">
               <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
-                {playing ? <rect x="3" y="3" width="12" height="12" rx="1.5" /> : <path d="M5 2.2v13.6L16 9z" />}
+                {playing ? <rect x="3" y="3" width="12" height="12" /> : <path d="M5 2.2v13.6L16 9z" />}
               </svg>
             </span>
             <span className="w-[8.5em] text-left">{playing ? "Stop" : step > 40 ? "Play the noise" : "Play the melody"}</span>
@@ -250,6 +264,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
               value={step}
               onChange={(e) => drag(Number(e.target.value))}
               className="slider min-w-0 flex-1"
+              style={{ "--thumb": "var(--yellow)" } as React.CSSProperties}
               aria-valuetext={`Step ${step} of ${T}, ${Math.round(corruption(step) * 100)}% of notes randomised`}
             />
             <output htmlFor={slider} className="w-[7.4em] shrink-0 text-right text-[15px] tabular-nums text-white/85">

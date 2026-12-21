@@ -15,8 +15,26 @@ export const MELODY = {
   paper: "/paper.pdf",
 };
 
+/*
+ * Demos that are deployed from their own repos and embedded here. Each address
+ * can be pointed at a local copy with the variable beside it (see env.example).
+ */
 export const OTTO = {
-  /** Otto runs as its own app (GitHub Pages) and is embedded here; override for local development. */
   app: process.env.NEXT_PUBLIC_OTTO_URL ?? "https://slamduncaan747.github.io/Poker-rl/",
   code: "https://github.com/slamduncaan747/Poker-rl",
+};
+
+export const PING_PONG = {
+  app: process.env.NEXT_PUBLIC_PING_PONG_URL ?? "https://slamduncaan747.github.io/pingpong-by-eye/",
+  code: "https://github.com/slamduncaan747/pingpong-by-eye",
+};
+
+export const SKIDDLE = {
+  app: process.env.NEXT_PUBLIC_SKIDDLE_URL ?? "https://skidle.vercel.app/",
+  code: "https://github.com/slamduncaan747/Skidle",
+};
+
+/** Orbit is served from this site: scripts/sync-orbit.mjs copies it into public/. */
+export const ORBIT = {
+  app: "/orbit-app/index.html",
 };

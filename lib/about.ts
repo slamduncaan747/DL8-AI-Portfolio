@@ -1,6 +1,5 @@
 /** Everything here also appears on the résumé (public/resume.pdf). Keep the two in step. */
 
-/** The first things a visitor should know, shown right under the hero. */
 export const HIGHLIGHTS = [
   { title: "9th of 955", detail: "Kaggle silver medal for a March Madness prediction notebook" },
   { title: "Best ML project", detail: "Hack with the Beat, and second best individual overall" },
@@ -31,5 +30,48 @@ export const BACKGROUND: Array<{ title: string; rows: Array<{ what: string; wher
       { what: "Next.js, Supabase, Stripe, Unity", where: "Product", when: "" },
       { what: "Real analysis, probability, linear algebra, combinatorics", where: "Mathematics", when: "" },
     ],
+  },
+];
+
+export interface SmallProject {
+  name: string;
+  year: string;
+  summary: string;
+  stack: string;
+  href?: string;
+}
+
+/** Work that isn't a demo on the wall, listed on the About page. */
+export const MORE_PROJECTS: SmallProject[] = [
+  {
+    name: "Prediction-market forecasting engine",
+    year: "2026",
+    summary: "Live win probabilities for a World Cup draft pool, priced from 54 Kalshi markets and 50,000 simulated brackets per update.",
+    stack: "TypeScript, Next.js, Monte Carlo",
+  },
+  {
+    name: "Motorized ping-pong launcher",
+    year: "2026",
+    summary: "Joystick-aimed, with dual-flywheel firing, servo aiming and a sensor that clears feeder jams.",
+    stack: "Python, Raspberry Pi",
+  },
+  {
+    name: "PupPrints",
+    year: "2023–25",
+    summary: "A pet-portrait service that fine-tunes an image model for each dog and handles upload, payment and delivery. More than 2,000 images processed.",
+    stack: "Replicate, image fine-tuning",
+  },
+  {
+    name: "Storefront for composer John Danziger",
+    year: "2023–25",
+    summary: "Takes card payments, delivers files on purchase and gives the client an admin page for new work.",
+    stack: "Next.js, Stripe, Supabase",
+    href: "https://johndanziger.com",
+  },
+  {
+    name: "Drifty Car",
+    year: "2020–23",
+    summary: "A published iOS racing game with custom physics and procedural tracks. More than 17,000 views across 43 countries.",
+    stack: "Unity, C#, Firebase",
   },
 ];

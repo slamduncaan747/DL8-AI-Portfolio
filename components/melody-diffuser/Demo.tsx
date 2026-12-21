@@ -8,11 +8,11 @@ import { GenerationView } from "@/components/melody-diffuser/GenerationView";
 import { ResultView } from "@/components/melody-diffuser/ResultView";
 import { MODE_CONFIGS } from "@/lib/types";
 import { expandGestures } from "@/lib/gestures";
-import { ProjectBar } from "@/components/ProjectBar";
-import { project } from "@/lib/projects";
+import { DemoBar } from "@/components/DemoBar";
+import { demo } from "@/lib/demos";
 import type { ModeConfig, AppState, GenerationResult } from "@/lib/types";
 
-/** `initialTokens` is a shape drawn on the home page: it goes straight to the model. */
+/** `initialTokens` is a shape from a link (`?g=` and 64 digits): it goes straight to the model. */
 export function Demo({ initialTokens }: { initialTokens: number[] | null }) {
   const [appState, setAppState] = useState<AppState>(initialTokens ? "generating" : "mode-selection");
   const [selectedMode, setSelectedMode] = useState<ModeConfig | null>(null);
@@ -74,8 +74,8 @@ export function Demo({ initialTokens }: { initialTokens: number[] | null }) {
   const showBackButton = appState !== "mode-selection" && appState !== "tutorial";
 
   return (
-    <div className="flex min-h-[calc(100dvh-64px)] flex-col">
-      <ProjectBar project={project("melody-diffuser")} active="demo" />
+    <div className="flex min-h-dvh flex-col">
+      <DemoBar demo={demo("melody-diffuser")} active="demo" />
       {showBackButton && (
         <div className="container flex justify-end pt-4">
           <button onClick={handleReset} className="textlink text-[15.5px]">
@@ -84,7 +84,7 @@ export function Demo({ initialTokens }: { initialTokens: number[] | null }) {
         </div>
       )}
 
-      <div className="flex flex-1 items-center py-10 sm:py-12">
+      <main className="flex flex-1 items-center py-10 sm:py-12">
         <div className="container">
           {appState === "mode-selection" && (
             <ModeSelection onDraw={handleDraw} input={input} onInputChange={setInput} onSelect={handleModeSelect} onTutorial={() => setAppState("tutorial")} />
@@ -111,7 +111,7 @@ export function Demo({ initialTokens }: { initialTokens: number[] | null }) {
             <ResultView result={generationResult} tokens={tokens} onReset={handleReset} onTryAgain={handleRetake} />
           )}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

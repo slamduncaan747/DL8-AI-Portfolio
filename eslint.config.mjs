@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // copied from Orbit's own repo by scripts/sync-orbit.mjs
+    "public/orbit-app/**",
+    "lib/orbit/worker.mjs",
   ]),
 ]);
 
