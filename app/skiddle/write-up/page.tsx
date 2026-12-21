@@ -48,16 +48,19 @@ export default function SkiddleWriteUp() {
             Early on, one run learned to tuck straight down the left edge of a slalom. That passes every red gate, misses every blue one, and is quick. Giving it up for a real slalom line costs time before it pays, so the network never did. More random exploration didn&rsquo;t help. A harsher penalty made things worse: the skier learned to crawl.
           </p>
           <p>
-            Two changes fixed it. For the first stretch of training a missed gate ends the run, with the rest of the course charged at a set pace so that crashing out never pays. And the network now starts by copying the key presses of the best scripted skiers, then improves on them. Either change does the job alone:
+            Two fixes looked promising. One ends the run at a missed gate for the first stretch of training, with the rest of the course charged at a set pace so that crashing out never pays. The other starts the network off by copying the key presses of the best scripted skiers, then lets it improve on them. Three runs of each settled it:
           </p>
           <Table
-            head={["On the slalom, after 2 million decisions", "Gates missed a run"]}
+            head={["On the slalom, after 2 million decisions", "Gates missed, in each of three runs"]}
             rows={[
-              ["Plain PPO", "4"],
-              ["Missed gates end the run at first", "0.09"],
-              ["Copy first, then improve", "0.04"],
+              ["Plain PPO", "4, 4 and 0"],
+              ["A missed gate ends the run at first", "0, 3 and 3"],
+              ["Copy first, then improve", "0, 0 and 0"],
             ]}
           />
+          <p>
+            Punishing the shortcut only works if the skier gets lucky. Starting close to a decent line works every time. The skier in the game was trained with both.
+          </p>
         </Sec>
 
         <Sec title="Where it stands">
