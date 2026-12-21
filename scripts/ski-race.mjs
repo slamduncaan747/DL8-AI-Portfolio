@@ -1,12 +1,12 @@
 /**
  * Writes the race shown on the home page: Skiddle's trained AI against twenty
- * scripted skiers on Kicker Canyon, simulated with the game's own code. The
+ * scripted skiers on Larch Woods, simulated with the game's own code. The
  * same race prints in the terminal with
- *   node rl/race.mjs --policy rl/policies/allround.json --course kicker-canyon --bots 20
+ *   node rl/race.mjs --policy rl/policies/allround.json --course larch-woods --bots 20
  *
  *   node scripts/ski-race.mjs ../Skidle
  *
- * public/ski-race.json   every skier's path, a few points a second
+ * public/ski-race.json   every skier's path, a few points a second, and when the AI hits a tree
  * public/ski-hill.webp   the hill from above, shaded from the course's real terrain (needs ffmpeg)
  */
 import { execFileSync } from "node:child_process";
@@ -22,7 +22,7 @@ const { PolicyDriver } = await load("PolicyDriver.mjs");
 const { makeField } = await load("Personas.mjs");
 const { simulateRun } = await load("Field.mjs");
 
-const course = courseByName("kicker-canyon");
+const course = courseByName("larch-woods");
 const HZ = 5;
 const EVERY = 20 / HZ; // the game records 20 positions a second
 
@@ -44,12 +44,18 @@ const racer = (name, run) => {
 };
 
 const policy = JSON.parse(readFileSync(`${repo}/rl/policies/allround.json`, "utf8"));
-const racers = [racer("AI", simulateRun(course, new PolicyDriver(course, policy)))];
+const ai = simulateRun(course, new PolicyDriver(course, policy));
+const racers = [racer("AI", ai)];
 for (const persona of makeField(7, 20)) racers.push(racer(persona.name, simulateRun(course, new BotDriver(course, persona))));
 
+// a tree costs a skier a third of its speed at once, so the hits show up in the recorded path
+const speed = ai.ghost.map(([x, , z], i, g) => (i ? Math.hypot(x - g[i - 1][0], z - g[i - 1][2]) * 20 : 0));
+const hits = speed.flatMap((v, i) => (i > 20 && v < speed[i - 1] * 0.8 ? [i / 20] : []));
+if (hits.length !== ai.hits) throw new Error(`Found ${hits.length} tree hits in the path; the game counted ${ai.hits}`);
+
 // the hill, lit from the upper left; height is measured against the fall line so only the shape shows
-const X0 = -46;
-const X1 = 58;
+const X0 = -78;
+const X1 = 52;
 const PX = 3; // pixels per metre
 const w = Math.round((course.length + 60) * PX);
 const h = (X1 - X0) * PX;
@@ -81,9 +87,11 @@ const data = {
   length: course.length,
   hz: HZ,
   hill: { x0: X0, x1: X1, d0: D0, d1: D0 + w / PX },
-  trees: course.art.placements.filter((p) => p.prop === "pine").map((p) => [Math.round(p.x), Math.round(p.d), Math.round(p.h)]),
-  rocks: course.trees.map((t) => [+t.x.toFixed(1), +(-t.z).toFixed(1), t.r]),
+  // x, distance, height, and 1 for a larch, which is gold; the trunks a skier can hit are among them
+  trees: course.art.placements.filter((p) => p.prop === "pine" || p.prop === "larch").filter((p) => p.x > X0 - 4 && p.x < X1 + 4).map((p) => [+p.x.toFixed(1), Math.round(p.d), Math.round(p.h), p.prop === "larch" ? 1 : 0]),
+  rocks: course.trees.filter((t) => t.kind !== "tree").map((t) => [+t.x.toFixed(1), +(-t.z).toFixed(1), t.r]),
   jumps: course.jumps.map((j) => [+j.x.toFixed(1), j.d, +j.half.toFixed(1)]),
+  hits,
   racers,
 };
 writeFileSync("public/ski-race.json", JSON.stringify(data));

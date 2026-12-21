@@ -12,6 +12,8 @@ interface Race {
   trees: number[][];
   rocks: number[][];
   jumps: number[][];
+  /** when the AI hits a tree, in seconds */
+  hits: number[];
   racers: Array<{ name: string; time: number; path: number[] }>;
 }
 interface Skier {
@@ -24,6 +26,8 @@ interface Skier {
 const END = 51;
 const AI = "#ff5425";
 const NAVY = "#16406b";
+const PINE = ["#17403f", "#22585a", "#3b7f78", "#e8f3f7"];
+const LARCH = ["#a8651a", "#c98526", "#e3a83f", "#fff1cf"];
 const STRAIGHT = { x: 0, d: 0, vx: 0, vd: 1 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -100,7 +104,7 @@ export function RaceReplay() {
         return { name: r.name, time: r.time, x, d };
       });
       if (still) {
-        clock.current = 44;
+        clock.current = 45;
         running.current = false;
         setPlaying(false);
       }
@@ -193,12 +197,12 @@ export function RaceReplay() {
       for (let i = skiers.length - 1; i > 0; i--) if (now[i].d > left - 3) skier(i, NAVY);
       skier(0, AI);
 
-      for (const [x, d, tallness] of race.trees) {
+      for (const [x, d, tallness, larch] of race.trees) {
         const r = tallness * 0.17;
         if (d < left - r - 2 || d > left + wide + r || x < top - r || x > top + tall + r) continue;
         const cx = X(d);
         const cy = Y(x);
-        // a pine from above: tiers of branches, turned a little against each other
+        // a tree from above: tiers of branches, turned a little against each other
         const tier = (size: number, turn: number, color: string, off = 0) => {
           ctx.fillStyle = color;
           ctx.beginPath();
@@ -210,10 +214,11 @@ export function RaceReplay() {
           ctx.fill();
         };
         tier(r, 0, "rgba(22,64,107,0.22)", r * 0.7);
-        tier(r, 0, "#17403f");
-        tier(r * 0.72, 0.2, "#22585a");
-        tier(r * 0.45, 0.4, "#3b7f78");
-        tier(r * 0.2, 0.1, "#e8f3f7");
+        const [outer, mid2, inner, tip] = larch ? LARCH : PINE;
+        tier(r, 0, outer);
+        tier(r * 0.72, 0.2, mid2);
+        tier(r * 0.45, 0.4, inner);
+        tier(r * 0.2, 0.1, tip);
       }
 
       const order = now.map((p, i) => ({ i, d: p.d, over: t >= skiers[i].time ? skiers[i].time : null }));
@@ -225,7 +230,7 @@ export function RaceReplay() {
       ctx.font = `640 ${w < 600 ? 14 : 16}px ${getComputedStyle(el).fontFamily}`;
       ctx.textBaseline = "middle";
       const tag = (i: number, color: string, up: boolean) => {
-        const text = i ? skiers[i].name : "AI";
+        const text = i ? skiers[i].name : race!.hits.some((at) => t >= at && t < at + 1.6) ? "AI hits a tree" : "AI";
         const tw = ctx.measureText(text).width + 14;
         const tx = clamp(X(now[i].d) - tw / 2, 6, w - tw - 6);
         const ty = Y(now[i].x) + (up ? -2.1 * s - 24 : 2.1 * s);
@@ -328,8 +333,8 @@ const first = order[0];
 
   return (
     <div className="mt-10">
-      <canvas ref={canvas} className="block h-[clamp(300px,33vw,540px)] w-full bg-[#cfdff0]" role="img" aria-label="The race from above: the AI, in orange, leads twenty skiers down a winding course and finishes first" />
-      <div className="container mt-5 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <canvas ref={canvas} className="block h-[clamp(300px,33vw,540px)] w-full bg-[#cfdff0]" role="img" aria-label="The race from above: the AI, in orange, hits three trees on the way down a winding forest course and still finishes ahead of twenty skiers" />
+      <div className="container mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div>
           <canvas ref={field} className="block h-6 w-full" aria-hidden="true" />
           <div className="mt-2 flex items-center gap-5">
@@ -353,7 +358,7 @@ const first = order[0];
             <span className="w-[3.6em] shrink-0 text-right text-[18px] font-[600] tabular-nums">{Math.min(hud.t, END).toFixed(1)} s</span>
           </div>
           <p className="mt-6 max-w-[62ch]">
-            This race happened: these are the paths the game recorded. The AI learned by reinforcement learning on the game&rsquo;s own physics. It steers, tucks and brakes like a player, choosing 20 times a second, and it is never told which track it is on. The skiers in blue follow scripts. On some other tracks the best of them still beats it.
+            This race happened: these are the paths the game recorded. The AI learned by reinforcement learning on the game&rsquo;s own physics. It steers, tucks and brakes like a player, choosing 20 times a second, and it is never told which track it is on. It sees trees only as a coarse grid of rough snow ahead, which is why it clips a few. The skiers in blue follow scripts, and on two of the game&rsquo;s nine tracks the best of them still beats it.
           </p>
         </div>
         <div className="flex items-start gap-8">

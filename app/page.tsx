@@ -18,7 +18,7 @@ export default function Home() {
         <Band slug="ping-pong" title="Turn the lights down. It still finds the ball." link="Play against the arm">
           <SightTest />
         </Band>
-        <Band slug="skiddle" title="Twenty rivals. The AI wins by a quarter of a second." href="/skiddle/watch" link="Watch it race in 3D">
+        <Band slug="skiddle" title="The AI hits three trees and still wins." href="/skiddle/watch" link="Watch it race in 3D">
           <RaceReplay />
         </Band>
         <Band slug="otto" title="Play badly and it notices." link="Play Otto">

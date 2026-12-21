@@ -59,7 +59,7 @@ export function Table({ head, rows }: { head: string[]; rows: Array<Array<ReactN
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-[var(--border)] align-top">
               {r.map((c, j) => (
-                <td key={j} className={`py-2.5 pr-4 ${j === 0 ? "whitespace-nowrap font-medium text-[var(--black)]" : "text-[var(--gray)]"}`}>
+                <td key={j} className={`py-2.5 pr-4 ${j === 0 ? "font-medium sm:whitespace-nowrap text-[var(--black)]" : "text-[var(--gray)]"}`}>
                   {c}
                 </td>
               ))}

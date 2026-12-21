@@ -4,7 +4,7 @@ import { EMBED } from "@/lib/demos";
 
 export const metadata: Metadata = {
   title: "Watch Skiddle's AI race",
-  description: "Skiddle's trained AI against twelve scripted skiers, live in 3D with a TV-style camera.",
+  description: "Skiddle's trained AI against twelve scripted skiers, live in 3D, with a panel that shows what it sees and which move it picks.",
 };
 
 export default function WatchPage() {

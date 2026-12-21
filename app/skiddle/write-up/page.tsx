@@ -14,7 +14,7 @@ export default function SkiddleWriteUp() {
   return (
     <>
       <DemoBar demo={demo("skiddle")} active="write-up" />
-      <Article title="How the skier learned" subtitle="Skiddle is a downhill racer that runs in the browser. Its AI was trained on the same code that runs the game, and races under the same rules.">
+      <Article title="How the skier learned" subtitle="Skiddle is a daily ski race that runs in the browser. Its AI was trained on the same code that runs the game, and races under the same rules.">
         <Facts
           items={[
             ["98", "numbers it sees"],
@@ -26,20 +26,20 @@ export default function SkiddleWriteUp() {
 
         <Sec title="Training on the real game">
           <p>
-            Copying a game&rsquo;s physics into Python is the usual way to train an agent, and the copy is usually a little wrong. Here nothing was copied. A Python trainer (PPO, in PyTorch) talks to a Node process that runs the game&rsquo;s own ski controller, gates and clock. The finished network is saved as a JSON file, and the game runs it with a few lines of JavaScript.
+            Copying a game&rsquo;s physics into Python is the usual way to train an agent, and the copy is usually a little wrong. Here nothing was copied. A Python trainer (PPO, in PyTorch) talks to a Node process that runs the game&rsquo;s own ski controller and clock, 64 skiers at a time. The finished network is saved as a JSON file, and the game runs it with a few lines of JavaScript.
           </p>
         </Sec>
 
         <Sec title="What it sees">
           <p>
-            It gets no picture. Three game ticks at a time it reads 98 numbers: its speed, slip and edge pressure, where the lane goes 10, 25 and 45 metres ahead, the next gates and jumps, and a coarse grid of the snow in front. It answers with a direction and a stance: left, straight or right, and glide, tuck or brake. It is never told which track it is on, so one network has to ski them all.
+            It gets no picture. Three game ticks at a time it reads 98 numbers: its speed, slip and edge pressure, where the lane goes 10, 25 and 45 metres ahead, the next jump or fork, and a coarse grid of the snow in front. It answers with a direction and a stance: left, straight or right, and glide, tuck or brake. It is never told which track it is on, so one network has to ski them all.
           </p>
         </Sec>
 
         <Sec title="The score is the clock">
-          <pre className="whitespace-pre-wrap">{`reward = distance / 25 m/s  -  time  -  2 × missed gates  +  bonus gates  +  shaping`}</pre>
+          <pre className="whitespace-pre-wrap">{`reward = distance / 25 m/s  -  time  -  2 × penalties  +  shaping`}</pre>
           <p>
-            Added up over a run, that is how many seconds the skier beat a steady 25 m/s by. What the network is paid for and what the leaderboard shows are the same thing. Shaping adds a pull towards the next gate and a tiny cost for flicking from left to right.
+            Added up over a run, that is how many seconds the skier beat a steady 25 m/s by. A fall or a missed gate costs it the same two seconds it costs a player. What the network is paid for and what the leaderboard shows are the same thing. Shaping adds a pull towards the next gate, on courses that have them, and a tiny cost for flicking from left to right.
           </p>
         </Sec>
 
@@ -48,24 +48,34 @@ export default function SkiddleWriteUp() {
             Early on, one run learned to tuck straight down the left edge of a slalom. That passes every red gate, misses every blue one, and is quick. Giving it up for a real slalom line costs time before it pays, so the network never did. More random exploration didn&rsquo;t help. A harsher penalty made things worse: the skier learned to crawl.
           </p>
           <p>
-            Two changes fixed it. For the first stretch of training a missed gate ends the run, with the rest of the course charged at a set pace so that crashing out never pays. And the network now starts by copying the key presses of the best scripted skiers, then improves on them.
+            Two changes fixed it. For the first stretch of training a missed gate ends the run, with the rest of the course charged at a set pace so that crashing out never pays. And the network now starts by copying the key presses of the best scripted skiers, then improves on them. Either change does the job alone:
           </p>
+          <Table
+            head={["On the slalom, after 2 million decisions", "Gates missed a run"]}
+            rows={[
+              ["Plain PPO", "4"],
+              ["Missed gates end the run at first", "0.09"],
+              ["Copy first, then improve", "0.04"],
+            ]}
+          />
         </Sec>
 
         <Sec title="Where it stands">
-          <p>The network that races in the game trained for 15 million steps on every kind of map, then was tuned four more times as new tracks arrived.</p>
+          <p>
+            The game kept changing underneath it. Gates went, walls became rough snow, and the list of tracks was replaced more than once. The skier was never started over: each time, the last network was tuned on the new version for a few million steps. It has made about 42 million decisions in training so far.
+          </p>
           <Table
             head={["Test", "Result"]}
             rows={[
-              ["All 33 courses", "finished with no falls and no penalties"],
-              ["30 daily layouts", "2 gold, 20 silver and 8 bronze medals"],
-              ["Kicker Canyon, 20 rivals", "1st, 46.38 s against 46.63 s"],
-              ["Fox Run, 20 rivals", "2nd, 0.10 s behind the best scripted skier"],
-              ["Knife Edge, 20 rivals", "2nd, 0.42 s behind"],
+              ["The nine daily tracks, both ways round", "no falls: 10 gold, 7 silver and 1 bronze medal"],
+              ["Each track against 20 scripted rivals", "1st on seven of the nine"],
+              ["Knife Edge, 20 rivals", "2nd, 0.03 s behind"],
+              ["Frozen Lake, 20 rivals", "3rd, 0.06 s behind"],
+              ["30 tracks it had never seen", "finished all 30, beat the best scripted skier on 5"],
             ]}
           />
           <p>
-            It still has blind spots. Trees reach it only through the coarse grid, and it cannot tell which edges of a track drop away. The best scripted skier, which follows a planned racing line, beats it on several courses.
+            It still has blind spots. Trees reach it only through the coarse grid, so it clips a few in Larch Woods, and it cannot tell which edges of a track drop away. On new tracks the best scripted skier, which follows a planned racing line, is about two seconds quicker on average.
           </p>
         </Sec>
 
@@ -76,6 +86,9 @@ export default function SkiddleWriteUp() {
           <Link href="/skiddle" className="btn btn-ghost">
             Race it yourself
           </Link>
+          <a href={`${SKIDDLE.app}ai.html`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+            Charts and training curves
+          </a>
           <a href={`${SKIDDLE.code}/tree/main/rl`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
             Training code
           </a>

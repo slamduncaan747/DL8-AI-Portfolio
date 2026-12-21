@@ -52,14 +52,14 @@ export const DEMOS: Demo[] = [
     slug: "skiddle",
     name: "Skiddle",
     stack: ["Skiddle"],
-    line: "A downhill racer with a new track every day, and a trained AI that skis it by the same rules you do.",
+    line: "A ski race with three new tracks every day, and a trained AI that skis them by the same rules you do.",
     action: "Start a race",
     loop: "ski",
     color: "#e4effa",
     ink: "black",
     top: "#1d5fa8",
     nameInk: "white",
-    focus: 0.53,
+    focus: 0.46,
     focusY: 0.85,
     tabs: [
       { id: "race", label: "Race", href: "/skiddle" },
@@ -132,7 +132,7 @@ export const nextDemo = (slug: string) => DEMOS[(DEMOS.findIndex((d) => d.slug =
 export const EMBED = {
   pingPong: PING_PONG.app,
   skiddle: SKIDDLE.app,
-  /** the game's spectator page: the trained policy against twelve scripted skiers */
-  skiddleWatch: `${SKIDDLE.app}arena.html?course=kicker-canyon&bots=12&policy=rl/policies/allround.json&cam=auto`,
+  /** the game's spectator page: the trained policy against twelve scripted skiers, with its inputs and choices on show */
+  skiddleWatch: `${SKIDDLE.app}arena.html?course=larch-woods&bots=12&policy=rl/policies/allround.json&brain=1&focus=rl&cam=chase&loop=1`,
   orbit: ORBIT.app,
 };
