@@ -1,4 +1,4 @@
-// Turn a loop into a song, offer alternate takes, and play a score while it is still being written.
+// Turn a loop into a song, and play a score while it is still being written.
 
 // Close a half-streamed score after its last finished part. Returns null until one part is complete.
 function partialScore(text){
@@ -25,13 +25,13 @@ function partialScore(text){
  return cut<0?null:{count,text:text.slice(start,cut)+']}}'}
 }
 // Each finished part joins the music on the next beat. Nothing is committed until the whole score validates.
-function streamedPreview(base,valid,onPart){
+function streamedPreview(base,valid,onPart,raw=''){
  let heard=0
  return text=>{
  const draft=partialScore(text)
  if(!draft||draft.count<=heard||!valid())return
  heard=draft.count
- try{const {state}=readComposition(draft.text,base);onPart(state,heard)}catch{/* a later part may complete it */}
+ try{const {state}=propose(draft.text,base,raw);onPart(state,heard)}catch{/* a later part may complete it */}
  }
 }
 
@@ -92,14 +92,6 @@ function arrangeSong(base){
  }
  bar+=size
  }
- if(n.sounds.some(v=>['kick','snare'].includes(v.mode))&&n.sounds.length<32&&!n.sounds.some(v=>v.name==='Lift')){
- const roll=[]
- for(let bar=12;bar<16;bar++){
- const gap=[4,2,2,1][bar-12]
- for(let t=0;t<16;t+=gap)if(bar<15||t<14)roll.push([bar*16+t,38,.8,+(.2+.6*((bar-12)*16+t)/64).toFixed(3)])
- }
- n.sounds.push(make('snare',{name:'Lift',timbre:'snare',patternName:'snare',notes:roll,gain:.42,feel:.2,seed:7}))
- }
  return check(n)
 }
 function launchSong(){
@@ -108,68 +100,24 @@ function launchSong(){
  const n=arrangeSong(s)
  held=0;commit(n,(n.title||'Your loop')+' · full song')
  emitEvent({event:'arrange.launch',intent:{action:'arrange.launch',sections:n.sections},status:'applied'})
- say('Intro, verse, build, drop, break and finale. Click a section to jump to it.')
+ say('Intro, verse, build, drop, break and finale. Say “go to the drop” to jump.')
  }catch(e){say(e.message)}
 }
 
-const DIRECTIONS=[
- ['Closer','Strip this back. More intimate, more space and silence, fewer parts, softer dynamics. Keep the main idea recognizable.'],
- ['Bolder','Raise the stakes. A stronger groove, wider register and a bigger second half with a real payoff. Keep the main idea recognizable.'],
- ['Stranger','Take the unexpected turn a great producer would. Reharmonize, or change the feel or the lead instrument, so it surprises while staying musical.']
-]
-let takes=null
+// Hear a draft without touching history.
 function listen2(n){
- // Audition without touching history. Commit or close decides what stays.
  if(!n.sounds.length)return
  unlock();live??=makeLive(audio);live.queue(n,held);playing=true;$('play').textContent='Pause'
 }
-function closeTakes(){
- const open=takes;takes=null;$('takes').hidden=true
- if(open){if(open.busy){generation++;thinking=false}if(open.heard>=0&&playing){if(s.sounds.length)live?.queue(s,0);else play(false)}}
+function goTo(name){
+ const n=s;let bar=0
+ for(const x of n.sections){if(x.name.toLowerCase()===name)return seekTo(bar);bar+=x.size}
+ const m=name.match(/^bar (\d+)$/)
+ if(m&&+m[1]>=1&&+m[1]<=n.ch.length)return seekTo(m[1]-1)
+ say('Sections here: '+(n.sections.map(x=>x.name).join(', ')||'none yet')+'.')
 }
-function drawTakes(){
- const box=$('takeList');box.replaceChildren()
- const card=(name,detail,index,ready)=>{
- const row=document.createElement('div');row.className='take'+(takes.heard===index?' on':'')
- const text=document.createElement('div'),b=document.createElement('b'),p=document.createElement('span')
- b.textContent=name;p.textContent=detail;text.append(b,p);row.append(text)
- const hear=document.createElement('button');hear.textContent=takes.heard===index?'Playing':'Hear';hear.disabled=!ready
- hear.onclick=()=>{takes.heard=index;listen2(index?takes.list[index-1].state:s);drawTakes()}
- row.append(hear)
- if(index){
- const keep=document.createElement('button');keep.textContent='Keep';keep.className='go';keep.disabled=!ready
- keep.onclick=()=>{
- const {state,name,reply}=takes.list[index-1]
- if(takes.busy){generation++;thinking=false}
- takes=null;$('takes').hidden=true
- commit(state,name+' take');conversation.push({request:'Alternate take: '+name,result:reply||name})
- }
- row.append(keep)
- }
- box.append(row)
- }
- card('Original',s.title||'What you have now',0,true)
- takes.list.forEach((t,i)=>card(t.name,t.state?t.reply||'Ready':t.error||'Composing…',i+1,!!t.state))
-}
-async function openTakes(){
- if(rec||thinking)return say('Finish the current edit first.')
- if(!s.sounds.length)return say('Make something first, then ask for takes.')
- if(!model)return needModel('three takes on this song')
- const base=s,at=revision,job=++generation
- const mine=takes={busy:true,heard:0,list:DIRECTIONS.map(([name])=>({name}))}
- thinking=true;$('takes').hidden=false;drawTakes();say('Composing three takes in parallel. Hear each one as it lands.')
- const alive=()=>takes===mine&&job===generation&&at===revision
- await Promise.all(DIRECTIONS.map(async([,direction],i)=>{
- const slot=mine.list[i]
- try{
- const result=readComposition(await model(composePrompt(base,direction),{effort:'low'}),base)
- if(same(result.state,base))throw Error('No change')
- slot.state=result.state;slot.reply=result.reply
- }catch(e){slot.error=editReason(e)}
- if(alive())drawTakes()
- }))
- if(job===generation)thinking=false
- mine.busy=false
- if(!alive())return
- say(mine.list.some(t=>t.state)?'Takes ready. Hear them, then keep one or close.':'No takes came back. '+mine.list[0].error)
+function seekTo(bar){
+ if(rec||!s.sounds.length)return
+ unlock();if(playing)live?.stop()
+ held=bar*16;play(true,held);say('From bar '+(bar+1)+'.')
 }

@@ -19,7 +19,7 @@ function keepSong(){
  if(!s.sounds.length)return
  saveTimer=setTimeout(()=>songStore('put',{song:s,at:Date.now()}).catch(()=>{}),700)
 }
-const SONG_KEYS=['name','mode','timbre','patternName','library'],SONG_NUMBERS=['program','gain','shift','seed','density','shine','decay','attack','bite','gate','feel','pedal','detune','release','echo','echoBeats','pan'],SONG_FLAGS=['live','rotary','phaser','house','sparkle','sung','muted']
+const SONG_KEYS=['name','mode','timbre','patternName','library'],SONG_NUMBERS=['program','gain','shift','seed','density','shine','decay','attack','bite','gate','feel','pedal','detune','release','echo','echoBeats','pan'],SONG_FLAGS=['live','rotary','phaser','house','sparkle','sung','muted','fitted']
 // A link is untrusted input. Copy known fields only, then run the same validation as any edit.
 function safeSong(x){
  const text=(v,max=60)=>typeof v==='string'?v.slice(0,max):undefined

@@ -40,6 +40,7 @@ export default function AboutPage() {
               I&rsquo;m in the Honors Program at the University of Michigan, studying mathematics and computer science. Before that I took university math at Michigan State alongside high school, up to honors real analysis.
             </p>
             <p>I also founded a small game studio and built web products for paying clients. Away from a keyboard it&rsquo;s poker, chess, water skiing and classical music.</p>
+            <p className="font-[620]">{SITE.looking}</p>
           </div>
         </section>
 
@@ -56,9 +57,9 @@ export default function AboutPage() {
 
         <section aria-labelledby="background" className="container py-20 lg:py-28">
           <h2 id="background">Background</h2>
-          <div className="mt-10 grid gap-x-14 gap-y-12 lg:grid-cols-3">
+          <div className="mt-10 gap-x-14 lg:columns-2">
             {BACKGROUND.map((group) => (
-              <div key={group.title}>
+              <div key={group.title} className="mb-12 break-inside-avoid">
                 <h3 className="border-b-2 border-[var(--ink)] pb-2.5">{group.title}</h3>
                 <ul>
                   {group.rows.map((r) => (

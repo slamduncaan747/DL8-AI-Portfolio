@@ -46,7 +46,10 @@ export const DEMOS: Demo[] = [
     focus: 0.1,
     focusY: 0.6,
     tabs: [{ id: "play", label: "Play", href: "/ping-pong" }],
-    links: [{ label: "Code", href: PING_PONG.code }],
+    links: [
+      { label: "How it works", href: `${PING_PONG.app}writeup.html` },
+      { label: "Code", href: PING_PONG.code },
+    ],
   },
   {
     slug: "skiddle",
@@ -72,7 +75,7 @@ export const DEMOS: Demo[] = [
     slug: "orbit",
     name: "Orbit",
     stack: ["Orbit"],
-    line: "A music studio you talk to. Every ring is an instrument, every dot is a note, and you can grab any of them.",
+    line: "A music studio you talk to. Say, type, sing or whistle an idea and it joins the song. Every ring is an instrument and every dot is a note.",
     action: "Make a song",
     loop: "orbit",
     color: "#0d0815",

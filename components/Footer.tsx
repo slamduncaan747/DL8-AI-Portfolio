@@ -11,6 +11,17 @@ export function Footer() {
           <Link href="/about" className="textlink">
             More about me
           </Link>
+          <span className="mt-1 block text-[var(--ink-2)]">
+            {SITE.looking}{" "}
+            <a href={`mailto:${SITE.email}`} className="textlink">
+              Email me
+            </a>{" "}
+            or see my{" "}
+            <a href={SITE.resume} target="_blank" rel="noopener noreferrer" className="textlink">
+              résumé
+            </a>
+            .
+          </span>
         </p>
         <nav aria-label="Demos" className="flex flex-wrap gap-x-6 gap-y-2 text-[16px]">
           {DEMOS.map((d) => (

@@ -38,6 +38,7 @@ function stopLeadMic(t){
  t.node=t.source=t.stream=null;t.capturing=false
 }
 function stopLeadPreview(t){
+ t.turn=(t.turn||0)+1
  clearTimeout(t.previewTimer);clearInterval(t.cursorTimer);t.cursor=null
  $('takeStop').hidden=true
  if(t.rawSource){t.rawSource.stop();t.rawSource=null}
@@ -45,7 +46,7 @@ function stopLeadPreview(t){
 }
 function leaveLead(t){
  stopLeadMic(t);stopLeadPreview(t)
- rec=null;$('singBox').close();$('hum').textContent='Sing a lead'
+ rec=null;$('singBox').close();$('hum').textContent='Sing or whistle'
  if(t.listen&&!document.hidden){handsFree=true;retries=0;startListening()}
 }
 function abandonLead(){
@@ -115,8 +116,8 @@ function paintLead(t){
  $('takeDrop').disabled=t.tracker.notes.length===1
  }else if(t.capturing){
  const heard=t.tracker.notes.length
- $('takeStatus').textContent=heard?'Capturing · '+heard+' notes':'Sing or hum whenever you’re ready'
- $('takeHint').textContent=heard?$('takeAuto').checked?'Pause for 1.7 seconds to finish.':'Tap Finish at the end of your phrase.':'One melody at a time. Headphones help keep the backing track out.'
+ $('takeStatus').textContent=heard?(t.tracker.notes.at(-1).whistle?'Whistling':'Capturing')+' · '+heard+(heard===1?' note':' notes'):'Sing, hum or whistle whenever you’re ready'
+ $('takeHint').textContent=heard?$('takeAuto').checked?'Pause for 1.7 seconds to finish.':'Tap Finish at the end of your phrase.':'One melody at a time, close to the microphone.'
  $('takeDone').disabled=!heard
  }
  plotLead(t)
@@ -127,27 +128,34 @@ function takeSettings(t){
  const bars=Math.ceil((notes.at(-1).end-notes[0].start-.035)*n.bpm/240)
  fit(n,Math.min(32,Math.max(1,bars)))
  }
- const timbre=$('takeSound').value||'glow'
- const inst=timbre==='glow'?'lead':timbre
- const v=make(inst),base=programFor(v)
+ const v=leadVoice(leadChoice.sound,leadChoice.tone)
  let name=t.replace||'lead'
  if(!t.replace)for(let j=2;n.sounds.some(x=>x.name===name);j++)name='lead '+j
- Object.assign(v,{name,timbre:inst,program:base,mode:'melody',seed:t.seed,sung:true,gain:.76,feel:0,release:.14,echo:.13})
- if(isBrass(v)){v.attack=.012;v.feel=.42;v.shine=.76}
- if(timbre==='glow')Object.assign(v,{harmonics:[1,.43,.17,.075,.036],attack:.017,decay:.41,detune:6,shine:.8})
+ Object.assign(v,{name,seed:t.seed,sung:true})
+ const auto=leadOctave(notes,v),octave=$('takeOct').value==='auto'?auto:+$('takeOct').value
+ $('takeAutoOct').textContent='Auto'+(auto?' ('+(auto>0?'+':'−')+Math.abs(auto)+')':'')
  if(!s.ch.length)melodyHarmony(n,shapeMelody(notes,n,0))
  $('takeKeyText').textContent=' Fit '+n.key
- v.notes=shapeMelody(notes,n,$('takeBar').checked?0:t.phase,{timing:+$('takeGrid').value,octave:+$('takeOct').value,inKey:$('takeKey').checked})
+ v.notes=shapeMelody(notes,n,$('takeBar').checked?0:t.phase,{timing:+$('takeGrid').value,octave,inKey:$('takeKey').checked})
  if(t.replace)n.sounds[n.sounds.findLastIndex(p=>p.name===t.replace)]=v
  else n.sounds.push(v)
  n.focus=name
  return {n:!s.sounds.length&&$('takeBacking').checked?backMelody(n):check(n),v}
 }
-function auditionLead(t,mode){
+async function auditionLead(t,mode){
  if(!t?.edit||rec!==t)return
  unlock();stopLeadPreview(t)
  if(playing)play(false)
- const {n,v}=takeSettings(t)
+ const {n,v}=takeSettings(t),turn=t.turn=(t.turn||0)+1
+ // Fetch the chosen instrument first, so the preview is the sound you picked.
+ const heard=mode==='band'?n:{...n,sounds:[v]}
+ if(mode!=='raw'&&window.AudioContext&&requests(heard).some(q=>!samples.has(q.id)&&!missing.has(q.id))){
+ const valid=()=>rec===t&&t.turn===turn
+ $('takeHint').textContent='Loading '+v.timbre+'…'
+ await preload(heard,()=>{},valid).catch(()=>{})
+ if(!valid())return
+ paintLead(t)
+ }
  const started=audio.currentTime
  $('takeStop').hidden=false
  t.cursorTimer=setInterval(()=>{if(rec!==t)return;t.cursor=audio.currentTime-started+t.tracker.notes[0].start-(mode==='raw'?.08:.045);plotLead(t)},43)
@@ -159,7 +167,7 @@ function auditionLead(t,mode){
  }else{
  const preview=t.preview=live??(live=makeLive(audio))
  const start=$('takeBar').checked?0:Math.max(0,Math.floor(t.phase))
- preview.queue(mode==='band'?n:{...n,sounds:[v]},start)
+ preview.queue(heard,start)
  t.previewTimer=setTimeout(()=>{stopLeadPreview(t);paintLead(t)},Math.min(span(n)*15/n.bpm,t.tracker.notes.at(-1).end-t.tracker.notes[0].start+.55)*1000+40)
  }
 }
@@ -167,17 +175,18 @@ function keepLead(t){
  if(!t?.edit||rec!==t)return
  const {n,v}=takeSettings(t)
  leaveLead(t)
- commit(n,'Sung lead · '+v.notes.length+' notes')
+ commit(n,title(v.timbre)+' part · '+v.notes.length+' notes')
  emitEvent({event:'transcribe_notes',track:v.name,inst:v.timbre,notes:v.notes.map(([time,m,d,g])=>({beat:time/4,midi:m,hz:+midiHz(m).toFixed(2),dur:+(d*15/n.bpm).toFixed(3),velocity:g}))})
- say('Lead added · try “give the lead a harmony” or “sing it again”.')
+ say(title(v.timbre)+' part added · try “give the lead a harmony” or “sing it again”.')
 }
 function finishLead(t){
  if(rec!==t||t.edit)return
  stopLeadMic(t)
- if(!t.tracker.notes.length)return leadProblem(t,'No clear notes yet. Try a sustained hum or open an audio file.')
+ if(!t.tracker.notes.length)return leadProblem(t,'No clear notes yet. Hold each note a little longer, or open an audio file.')
+ t.tracker.settle?.()
  t.edit=true;t.selected=0;t.original=t.tracker.notes.map(n=>({...n}))
  const unit=15/s.bpm
- t.phase=s.ch.length&&t.playing&&!t.file?((t.offset+t.tracker.notes[0].start/unit)%span(s)+span(s))%span(s):0
+ t.phase=s.ch.length&&t.backing&&s.sounds.length?((t.offset+t.tracker.notes[0].start/unit)%span(s)+span(s))%span(s):0
  $('takeBar').checked=!t.phase
  $('backLabel').hidden=!!s.sounds.length;$('takeBacking').checked=false
  $('takeCapture').hidden=true;$('takeEdit').hidden=false;$('singBox').dataset.state='edit'
@@ -193,14 +202,54 @@ function leadProblem(t,text){
  $('takeDone').textContent='Retry';$('takeDone').disabled=false
  $('singBox').dataset.state='error'
 }
+// Headset microphones put Bluetooth headphones into call quality. Prefer a wired
+// or built-in microphone unless the person picked one.
+const leadMic={id:'',list:[]}
+const WIRELESS=/airpods|buds|bluetooth|hands-?free|headset|beats|bose|jabra|wh-|wf-/i
+async function listMics(){
+ const list=await navigator.mediaDevices.enumerateDevices?.().catch(()=>[])||[]
+ leadMic.list=list.filter(d=>d.kind==='audioinput'&&d.label&&d.deviceId!=='communications')
+}
+function betterMic(){
+ if(leadMic.id)return leadMic.id
+ const usual=leadMic.list.find(d=>d.deviceId==='default')||leadMic.list[0]
+ if(!usual||!WIRELESS.test(usual.label))return ''
+ return leadMic.list.find(d=>d.deviceId!=='default'&&/built-?in|macbook|internal|imac/i.test(d.label)&&!WIRELESS.test(d.label))?.deviceId||''
+}
+// Echo cancellation and noise suppression treat a steady whistle as noise and
+// change how the song sounds while the microphone is open. Keep all of it off.
+const openMic=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,...(id?{deviceId:{exact:id}}:{})}})
+async function leadStream(){
+ await listMics()
+ let id=betterMic(),stream
+ try{stream=await openMic(id)}catch(e){if(!id)throw e;leadMic.id=id='';stream=await openMic('')}
+ if(!leadMic.list.length){
+ await listMics()
+ const better=betterMic()
+ if(better&&better!==id){stream.getTracks().forEach(x=>x.stop());stream=await openMic(better)}
+ }
+ return stream
+}
+function showMics(stream){
+ const now=stream.getAudioTracks()[0]?.getSettings?.().deviceId||leadMic.id
+ if(leadMic.list.length)$('takeMic').replaceChildren(...leadMic.list.map(d=>new Option(d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i,''),d.deviceId,false,d.deviceId===now)))
+ $('takeMicRow').hidden=leadMic.list.length<2
+}
 async function singLead(replace='',file=null,previous=null){
  if(rec||thinking)return
+ const old=replace&&!previous&&s.sounds.findLast(v=>v.name===replace)
+ if(old&&!old.harmonics&&findLeadSound(old.timbre||''))chooseLeadSound(findLeadSound(old.timbre))
  unlock()
  if(!replace&&s.sounds.length>=32)return say('Remove one part to make room for a lead.')
  const t=rec={singing:true,replace,playing:previous?.playing??playing,listen:previous?.listen??handsFree,position:previous?.position??live?.read()?.step??0,rate:audio.sampleRate,seed:Math.floor(Math.random()*99999),tracker:melodyTracker(),length:0,offset:0,file:!!file}
  endListening()
+ // From speakers the song would drown out the performance.
+ t.backing=!!$('takeSong').checked&&!file
+ $('takeSongRow').hidden=!s.sounds.length
+ if(playing&&!t.backing)play(false)
+ else if(!playing&&t.backing&&s.sounds.length)play(true,t.position)
  const box=$('singBox')
- $('takeCapture').hidden=false;$('takeEdit').hidden=true;$('takeTitle').textContent=replace?'Sing a replacement':'Sing a lead'
+ $('takeCapture').hidden=false;$('takeEdit').hidden=true;$('takeTitle').textContent=replace?'Replace this part':'Sing or whistle a part'
  $('takeStatus').textContent=file?'Reading audio…':'Connecting microphone…'
  $('takeHint').textContent='Your recording stays on this device.'
  $('takeDone').textContent='Finish';$('takeDone').disabled=true;$('takeKey').checked=false
@@ -218,19 +267,20 @@ async function singLead(replace='',file=null,previous=null){
  t.tracker=readMelody(t.data,t.rate)
  return finishLead(t)
  }
- const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false}})
+ const stream=await leadStream()
  if(rec!==t){stream.getTracks().forEach(track=>track.stop());return}
- t.stream=stream
+ t.stream=stream;showMics(stream)
  t.data=new Float32Array(Math.ceil((limit+15)*t.rate))
  let reported=0
  const consume=pitchReader(t.rate,t.tracker.push)
  const node=await leadInput(audio,(data,time)=>{
  if(rec!==t||!t.capturing)return
  if(!t.length){
- const status=live?.read()
+ const status=t.backing?live?.read():null
  t.offset=status?status.step+(time-audio.currentTime-(audio.outputLatency||0))*s.bpm/15:0
  }
  const chunk=data.subarray(0,t.data.length-t.length)
+ for(let i=0;i<chunk.length;i+=8)t.loudest=Math.max(t.loudest||0,Math.abs(chunk[i]))
  t.data.set(chunk,t.length);t.length+=chunk.length;consume(chunk)
  const notes=t.tracker.notes,seconds=t.length/t.rate
  if(notes.length>reported){
@@ -238,7 +288,7 @@ async function singLead(replace='',file=null,previous=null){
  reported=notes.length
  }
  if(notes.length&&(seconds-notes[0].start>=limit||notes.length>=500||($('takeAuto').checked&&seconds-t.tracker.last>=1.7)))finishLead(t)
- else if(!notes.length&&seconds>12)leadProblem(t,'No melody detected. Move closer to the microphone.')
+ else if(!notes.length&&seconds>12)leadProblem(t,(t.loudest||0)<.002?'This microphone is silent. Choose another one below, or check its input level.':'Sound is coming in, but no clear notes yet. Try holding each note a little longer.')
  })
  if(rec!==t){node.port?.close();node.disconnect();return}
  t.node=node;t.source=audio.createMediaStreamSource(stream);t.silent=audio.createGain();t.silent.gain.value=0
@@ -257,6 +307,9 @@ function retryLead(file=null){
  singLead(old.replace,file,old)
 }
 function initMelody(){
+ $('takeMic').onchange=()=>{leadMic.id=$('takeMic').value;if(rec&&!rec.edit)retryLead()}
+ $('takeSong').onchange=()=>{if(rec&&!rec.edit)retryLead()}
+ initTone(()=>auditionLead(rec,'solo'))
  document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&rec?.singing&&rec.capturing){rec.listen=false;abandonLead()}})
  const el=$('singBox'),canvas=$('takePlot')
  el.oncancel=e=>{e.preventDefault();abandonLead()}
@@ -269,7 +322,7 @@ function initMelody(){
  $('takeInput').onchange=e=>{if(e.target.files[0])retryLead(e.target.files[0])}
  $('takeKeep').onclick=()=>keepLead(rec)
  for(const [id,mode] of [['Solo','solo'],['Band','band'],['Raw','raw']])$('take'+id).onclick=()=>auditionLead(rec,mode)
- for(const id of ['takeSound','takeGrid','takeOct','takeKey','takeBar'])$(id).onchange=()=>auditionLead(rec,'solo')
+ for(const id of ['takeGrid','takeOct','takeKey','takeBar'])$(id).onchange=()=>auditionLead(rec,'solo')
  $('takeMidi').onclick=()=>{const {n,v}=takeSettings(rec);save('Orbit-lead.mid',midi({...n,sounds:[v]}),'audio/midi')}
  $('takeWav').onclick=()=>{
  const {data,rate,length}=rec
@@ -280,7 +333,7 @@ function initMelody(){
  const t=rec;if(!t?.edit)return
  stopLeadPreview(t)
  const note=t.tracker.notes[t.selected]
- if(delta)note.midi=clamp(note.midi+delta,36,97)
+ if(delta)note.midi=clamp(note.midi+delta,24,112)
  else if(t.tracker.notes.length>1){t.tracker.notes.splice(t.selected,1);t.selected=Math.min(t.selected,t.tracker.notes.length-1)}
  paintLead(t)
  }
@@ -296,7 +349,7 @@ function initMelody(){
  }
  canvas.onpointermove=e=>{
  const t=rec;if(!t?.drag)return
- t.tracker.notes[t.selected].midi=clamp(t.drag.m+Math.round((t.drag.y-e.clientY)/t.drag.line),36,97)
+ t.tracker.notes[t.selected].midi=clamp(t.drag.m+Math.round((t.drag.y-e.clientY)/t.drag.line),24,112)
  paintLead(t)
  }
  canvas.onpointerup=canvas.onpointercancel=()=>{if(rec)rec.drag=null}

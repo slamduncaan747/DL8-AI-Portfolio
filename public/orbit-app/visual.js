@@ -341,6 +341,7 @@ function warp(w,h,D,t,step,pulse,bloom){
  }
  for(let b of blocks.sort((a,b)=>b.z-a.z))prism(b,point,bloom)
 }
+function sectionAt(n,bar){for(const x of n.sections){if((bar-=x.size)<0)return x.name}return ''}
 function draw(now){
  requestAnimationFrame(draw)
  if(now-last<(reduced.matches?110:21))return;last=now
@@ -351,10 +352,9 @@ function draw(now){
  const audible=status?.n||s
  if(status){
  const position=Math.floor(status.step)%span(audible)
- const label=(1+Math.floor(position/16))+' / '+audible.ch.length+' · '+(1+Math.floor(position%16/4))+' · '+audible.bpm+' BPM'+(status.pending?' · queued':'')
+ const label=(1+Math.floor(position/16))+' / '+audible.ch.length+' · '+(1+Math.floor(position%16/4))+' · '+audible.bpm+' BPM'+(audible.sections.length>1?' · '+sectionAt(audible,position>>4):'')+(status.pending?' · queued':'')
  if($('clock').textContent!==label)$('clock').textContent=label
  }
- if(typeof tick==='function')tick(audible,status)
  if(shownScore!==audible||revision!==stamp){
  shownScore=audible
  stamp=revision

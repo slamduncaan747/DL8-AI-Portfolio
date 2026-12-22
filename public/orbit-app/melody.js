@@ -2,16 +2,64 @@
 // relative to the first input sample; neither display refresh nor JS timer time is used.
 const midiLabel=m=>['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'][((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1)
 const midiHz=m=>440*2**((m-69)/12)
+// A whistle is one clean tone, usually 500 to 4500 Hz: above any sung note and
+// too high for the voice detector. Find it as a lone peak in the spectrum.
+function whistleReader(hz){
+ const N=hz>=32000?1024:hz>=16000?512:256,re=new Float64Array(N),im=new Float64Array(N),power=new Float64Array(N/2)
+ const win=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(TAU*i/N)),bin=hz/N
+ const lo=Math.max(2,Math.ceil(170/bin)),from=Math.max(lo,Math.floor(480/bin)),to=Math.min(N/2-4,Math.ceil(4900/bin))
+ let held=false
+ return (buf,start)=>{
+ for(let i=0;i<N;i++){re[i]=buf[start+i]*win[i];im[i]=0}
+ for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){const q=re[i];re[i]=re[j];re[j]=q}}
+ for(let len=2;len<=N;len*=2){
+ const a=-TAU/len,half=len/2
+ for(let k=0;k<half;k++){
+ const c=Math.cos(a*k),d=Math.sin(a*k)
+ for(let i=k;i<N;i+=len){const j=i+half,x=re[j]*c-im[j]*d,y=re[j]*d+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}
+ }
+ }
+ let total=0,best=from
+ power[from]=0
+ for(let i=lo;i<N/2;i++){power[i]=re[i]*re[i]+im[i]*im[i];total+=power[i];if(i>=from&&i<=to&&power[i]>power[best])best=i}
+ let tone=0,band=0
+ for(let i=Math.max(lo,best-2);i<=best+2;i++)tone+=power[i]
+ // Hann window: a sine of amplitude A puts 3A²N²/32 across its main lobe.
+ const level=Math.sqrt(tone*32/3)/N/Math.SQRT2
+ // Below the whistle range there may be fans, traffic or a sung fundamental.
+ let rival=0,under=0
+ for(let i=lo;i<N/2;i++){
+ if(Math.abs(i-best)<=4)continue
+ if(Math.abs(i-best*2)<=5||Math.abs(i-best*3)<=6)continue
+ if(i<from)under=Math.max(under,power[i]);else{rival=Math.max(rival,power[i]);band+=power[i]}
+ }
+ // Voices rarely put nearly everything above 1 kHz, so whistles there need less proof.
+ const high=best*bin>1000,peak=power[best]
+ const ok=best<to&&level>.0005&&peak>rival*(held?2.2:high?5:12)&&(held||peak>under*(high?2:6))&&tone>band*(held?.5:high?1:2)
+ held=ok
+ if(!ok)return null
+ const a=Math.log(power[best-1]+1e-20),b=Math.log(power[best]+1e-20),c=Math.log(power[best+1]+1e-20)
+ const f=(best+clamp(.5*(a-c)/(a+c-2*b||1),-.5,.5))*bin
+ return {pitch:69+12*Math.log2(f/440),level,confidence:Math.min(1,tone/total)}
+ }
+}
 function pitchReader(rate,onFrame){
- const stride=Math.max(1,Math.floor(rate/11000)),hz=rate/stride
+ // The whistle detector reads a wider band from the same moment in time.
+ const coarse=Math.max(1,Math.floor(rate/11000)),fine=Math.max(1,coarse>>2),ratio=Math.floor(coarse/fine),stride=fine*ratio,hz=rate/stride
  const hop=Math.round(hz*.01),lo=Math.floor(hz/1150),hi=Math.ceil(hz/68)
  const size=hi*3,buf=new Float32Array(size),diff=new Float64Array(hi+1)
+ const wide=new Float32Array(size*ratio),whistle=whistleReader(rate/fine),wideStart=Math.max(0,Math.round((size*ratio-(rate/fine>=32000?1024:rate/fine>=16000?512:256))/2))
+ let wideFill=0,wideSum=0,wideSub=0,whistled=-1
  let filled=0,total=0,sum=0,sub=0,prev=0,hp=0,noise=.0015
  function scan(){
  let energy=0
  for(let j=hi;j<size;j++)energy+=buf[j]*buf[j]
  const rms=Math.sqrt(energy/(size-hi)),time=(total-size*.5)/hz
  let pitch=0,confidence=0
+ const tone=whistle(wide,wideStart)
+ if(tone){whistled=time;return onFrame({time,rms:tone.level,pitch:tone.pitch,confidence:tone.confidence,whistle:true})}
+ // The breath between whistled notes is not a low sung note.
+ if(whistled>=0&&time-whistled<.07)return onFrame({time,rms,pitch:0,confidence:0})
  if(rms>Math.max(.0032,noise*2.25)){
  let running=0
  for(let lag=1;lag<=hi;lag++){
@@ -37,42 +85,71 @@ function pitchReader(rate,onFrame){
  }
  return input=>{
  for(let i=0;i<input.length;i++){
+ wideSum+=input[i];if(++wideSub===fine){wide[wideFill++]=wideSum/fine;wideSum=wideSub=0}
  sum+=input[i];if(++sub<stride)continue
  let x=sum/sub;sum=sub=0;hp=x-prev+.975*hp;prev=x
  buf[filled++]=hp;total++
- if(filled===size){scan();buf.copyWithin(0,hop);filled-=hop}
+ if(filled===size){scan();buf.copyWithin(0,hop);filled-=hop;wide.copyWithin(0,hop*ratio);wideFill-=hop*ratio}
  }
  }
 }
 function melodyTracker(){
  let active=null,candidate=[],lastSound=-1,frames=[],recent=[]
  const notes=[]
+ let whistles=0
  function push(f){
+ // Once someone is whistling, a humming fan is not part of the tune.
+ if(whistles>1&&f.pitch&&!f.whistle)f={...f,pitch:0}
  frames.push(f)
  if(!f.pitch){
+ if(active?.whistle)active.dip=(active.dip||0)+1
  if(active&&f.time-lastSound>.068){active=null;recent=[];candidate=[]}
  if(candidate.length&&f.time-candidate.at(-1).time>.035)candidate=[]
  return
  }
  recent.push(f.pitch);if(recent.length>5)recent.shift()
  let m=recent.slice().sort((a,b)=>a-b)[recent.length>>1]
- if(active&&Math.abs(m-active.midi)<.71){
+ if(active?.whistle){
+ // Tonguing the same note again shows up as a short dip in level.
+ active.loud=Math.max(active.loud*.985,f.rms)
+ if(f.rms<active.loud*.2)active.dip=(active.dip||0)+1
+ else if(active.dip>1&&f.rms>active.loud*.55&&f.time-active.start>.09){active=null;candidate=[]}
+ }
+ const home=active?.whistle?active.sum/active.count:active?.midi
+ if(active&&Math.abs(m-home)<.71){
+ if(active.whistle)active.heard.push(f.pitch)
  active.end=f.time+.018;active.peak=Math.max(active.peak,f.rms)
  active.sum+=f.pitch;active.count++;candidate=[];lastSound=f.time
  }else{
  if(candidate.length&&Math.abs(m-candidate[0].m)>.75)candidate=[]
  candidate.push({...f,m})
- const needed=active&&Math.abs(m-active.midi)>10?9:active&&Math.abs(m-active.midi)<2?8:5
+ // Whistles slide between notes. Wait for the slide to settle.
+ if(f.whistle&&candidate.length>3&&Math.abs(m-candidate.at(-4).m)>.3)candidate.shift()
+ const needed=f.whistle?active?6:5:active&&Math.abs(m-active.midi)>10?9:active&&Math.abs(m-active.midi)<2?8:5
  if(candidate.length>=needed){
  let center=candidate.reduce((s,v)=>s+v.m,0)/candidate.length
  const start=Math.max(0,candidate[0].time-.021)
  if(active)active.end=Math.max(active.start+.025,start)
  active={start,end:f.time+.018,midi:Math.round(center),sum:center*candidate.length,count:candidate.length,peak:Math.max(...candidate.map(x=>x.rms))}
+ if(f.whistle)whistles++,Object.assign(active,{whistle:true,loud:active.peak,heard:candidate.map(x=>x.pitch)})
  notes.push(active);lastSound=f.time;candidate=[]
  }
  }
  }
- return {push,notes,frames,get last(){return lastSound}}
+ return {push,notes,frames,settle:()=>tuneWhistle(notes),get last(){return lastSound}}
+}
+// Few people whistle at concert pitch. Measure how far the whole take leans and
+// round to the notes that were meant, not to the nearest piano key.
+function tuneWhistle(notes){
+ const whistles=notes.filter(n=>n.whistle)
+ for(const n of whistles){const h=n.heard.slice().sort((a,b)=>a-b);n.exact=h[h.length>>1]}
+ if(whistles.length*2<notes.length||!whistles.length)return 0
+ notes.splice(0,notes.length,...whistles)
+ let x=0,y=0,w=0
+ for(const n of whistles){const d=Math.min(1,n.end-n.start),a=TAU*n.exact;x+=d*Math.cos(a);y+=d*Math.sin(a);w+=d}
+ const lean=whistles.length>2&&Math.hypot(x,y)>w*.6?Math.atan2(y,x)/TAU:0
+ for(const n of whistles){n.midi=Math.round(n.exact-lean);delete n.heard;delete n.loud;delete n.dip}
+ return lean
 }
 function readMelody(samples,rate){
  const tracker=melodyTracker()

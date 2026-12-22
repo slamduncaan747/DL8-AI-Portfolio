@@ -5,10 +5,11 @@ import { SITE } from "@/lib/site";
 
 const TABS = [
   { id: "demos", label: "Demos", href: "/" },
+  { id: "music", label: "Music", href: "/orbit" },
   { id: "about", label: "About", href: "/about" },
 ] as const;
 
-/** The bar on the lab's own pages: the mark, a line of text on wide screens, and the two tabs. */
+/** The bar on the lab's own pages: the mark, a line of text on wide screens, and the tabs. */
 export function SiteBar({ active, children }: { active: (typeof TABS)[number]["id"]; children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-stretch justify-between bg-white min-[760px]:h-[var(--bar)] min-[760px]:flex-nowrap">
@@ -23,7 +24,7 @@ export function SiteBar({ active, children }: { active: (typeof TABS)[number]["i
             key={t.id}
             href={t.href}
             aria-current={t.id === active ? "page" : undefined}
-            className={`flex items-center px-4 text-[17px] font-[600] sm:px-6 ${t.id === active ? "bg-[var(--ink)] text-white" : "hover:bg-[var(--shade)]"}`}
+            className={`flex items-center px-3 text-[17px] font-[600] sm:px-6 ${t.id === active ? "bg-[var(--ink)] text-white" : "hover:bg-[var(--shade)]"}`}
           >
             {t.label}
           </Link>

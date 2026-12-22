@@ -77,7 +77,7 @@ function score(n,v){
 }
 function rawScore(n,v){
  let a=[],add=(t,m,d,g=1)=>a.push({t,m:clamp(m+v.shift,18,108),d:Math.min(d,span(n)-t),g}),r=i=>Math.abs(Math.sin(v.seed*17+i*215.31)*6571)%1
- if(v.notes){for(let [t,m,d,g=1] of v.notes)if(t<span(n)&&!v.skip.includes(t>>4))add(t,m,d,g);return a}
+ if(v.notes){for(let [t,m,d,g=1] of v.notes)if(t<span(n)&&!v.skip.includes(t>>4))add(v.fitted&&t%4===2?t+n.swing:t,m,d,g);return a}
  n.ch.forEach((c,k)=>{
  if(v.skip.includes(k))return
  let {root,notes,steps}=chord(c),b=k*16,groove=/House|Disco|Techno/.test(n.style),slow=/Ambient|Cinema/.test(n.style),live=v.live

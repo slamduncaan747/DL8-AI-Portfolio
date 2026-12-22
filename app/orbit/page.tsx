@@ -4,7 +4,7 @@ import { EMBED } from "@/lib/demos";
 
 export const metadata: Metadata = {
   title: "Orbit",
-  description: "A music studio in the browser: type or say what you want to hear, then grab the notes and move them.",
+  description: "A music studio in the browser: type or say what you want to hear, or sing and whistle a part yourself.",
 };
 
 export default function OrbitPage() {

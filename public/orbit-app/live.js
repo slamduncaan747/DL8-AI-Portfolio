@@ -1,18 +1,38 @@
 // The AudioContext owns time. UI timers only replenish a rolling queue of dated notes.
 let live=null
+// Which General MIDI programs hold for as long as they are played, and which ring after they are struck.
+const holds=p=>p>=16&&p<=23||p>=40&&p<=44||p>=48&&p<=54||p>=56&&p<=95
+const rings=p=>p>=8&&p<=15||p===24||p===25||p===45||p===46
+// These fade naturally, but their recordings stop after about three seconds.
+const fades=p=>p===4||p===5||p>=32&&p<=39
+const steadied=new WeakMap()
+// Recordings end; bows and breath do not. Loop the steady middle of the take with a baked crossfade.
+function steady(left,right,rate,level=false){
+ if(steadied.has(left))return steadied.get(left)
+ const size=Math.max(64,Math.round(rate*.05)),levels=[]
+ for(let i=0;i+size<=left.length;i+=size){let e=0;for(let j=i;j<i+size;j+=4)e+=left[j]**2;levels.push(Math.sqrt(e/size*4))}
+ const loud=levels.slice().sort((a,b)=>b-a)[Math.floor(levels.length*.2)]||0
+ const first=levels.findIndex(x=>x>=loud*.6),last=levels.findLastIndex(x=>x>=loud*.45)
+ let out=null
+ if(last-first>=6){
+ const from=Math.round((first+(last-first)*.3)*size),to=Math.round((first+(last-first)*.92)*size),fade=Math.min(from,Math.round((to-from)*.4),Math.round(rate*.3))
+ // Level the loop of a fading sound, then let the envelope carry the fade at the same pace.
+ const at=i=>levels[Math.min(levels.length-1,Math.floor(i/size))]||.0001,drop=level?clamp(at(from)/at(to-size),1,30):1
+ const bake=x=>{
+ const y=x.slice(0,to)
+ if(drop>1){x=x.slice();for(let i=from;i<to;i++)y[i]=x[i]=x[i]*drop**((i-from)/(to-from))}
+ for(let i=0;i<fade;i++){const q=(i+1)/fade*Math.PI/2;y[to-fade+i]=x[to-fade+i]*Math.cos(q)+x[from-fade+i]*Math.sin(q)}
+ return y
+ }
+ out={fall:20*Math.log10(drop)*rate/(to-from),left:bake(left),right:right&&bake(right),loop:[from,to]}
+ }
+ steadied.set(left,out);return out
+}
 function makeLive(ctx,offline=false){
  const compressor=ctx.createDynamicsCompressor(),analyser=ctx.createAnalyser()
  compressor.threshold.value=-14;compressor.knee.value=12;compressor.ratio.value=4
  compressor.attack.value=.004;compressor.release.value=.16
  analyser.fftSize=1024
- // Offline renders skip the performance filters, so exports are never coloured by them.
- let entry=compressor,sweep,lift,haze
- if(!offline){
- sweep=ctx.createBiquadFilter();lift=ctx.createBiquadFilter();haze=ctx.createGain()
- sweep.type='lowpass';sweep.frequency.value=21000
- lift.type='highpass';lift.frequency.value=10
- haze.gain.value=0;lift.connect(sweep);sweep.connect(compressor);entry=lift
- }
  const trimFor=v=>v.muted||!offline&&typeof solos!=='undefined'&&solos.size&&!solos.has(v.name)?0:1
  compressor.connect(analyser).connect(ctx.destination)
  const room=ctx.createConvolver(),impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.55),ctx.sampleRate)
@@ -23,7 +43,6 @@ function makeLive(ctx,offline=false){
  data[j]=j<ctx.sampleRate*.019?0:(seed/2147483648-1)*(1-j/data.length)**3
  }}
  room.buffer=impulse;room.connect(compressor)
- if(haze)sweep.connect(haze).connect(room)
  const buffers=new WeakMap(),scope=new Float32Array(1024)
  function buffer(left,right,rate){
  if(buffers.has(left))return buffers.get(left)
@@ -39,7 +58,7 @@ function makeLive(ctx,offline=false){
  gain.gain.value=v.gain
  pan.pan.value=v.pan??({piano:-.16,guitar:.22,strings:-.2,hats:.24,tambourine:-.36,arp:.3,rhodes:-.22}[key]||0)
  send.gain.value=['kick','bass'].includes(v.mode)?0:n.room*(v.mode==='hat'?.42:.87)
- gain.connect(pan);pan.connect(entry);pan.connect(send).connect(room)
+ gain.connect(pan);pan.connect(compressor);pan.connect(send).connect(room)
  if(n.balanced&&['chords','arp','pluck','melody'].includes(v.mode)){
  const highpass=ctx.createBiquadFilter()
  highpass.type='highpass';highpass.frequency.value=v.mode==='arp'?170:95
@@ -51,7 +70,7 @@ function makeLive(ctx,offline=false){
  const delay=ctx.createDelay(8),tap=ctx.createGain(),side=ctx.createStereoPanner()
  delay.delayTime.value=i*(v.echoBeats??.75)*60/n.bpm
  tap.gain.value=v.echo*.46**(i-1);side.pan.value=i%2?-.52:.52
- gain.connect(delay).connect(tap).connect(side).connect(entry)
+ gain.connect(delay).connect(tap).connect(side).connect(compressor)
  }
  }
  const wave=v.harmonics?ctx.createPeriodicWave(new Float32Array(v.harmonics.length+1),Float32Array.from([0,...v.harmonics])):null
@@ -70,14 +89,18 @@ function makeLive(ctx,offline=false){
  const wet=ctx.createGain();wet.gain.value=.52;last.connect(wet).connect(pan)
  }
  return {gain:trim,wave,close(at){
- gain.gain.cancelScheduledValues(at);gain.gain.setTargetAtTime(0,at,.009)
- for(let osc of oscillators)osc.stop(at+.06)
+ gain.gain.cancelScheduledValues(at);gain.gain.setTargetAtTime(0,at,.045)
+ for(let osc of oscillators)osc.stop(at+.26)
  }}
  }
  function sources(v,e){
  const lib=sourceFor(v),parts=instrumentParts(v,e)
+ const keep=(left,right,rate,loop)=>{
+ const p=programFor(v),held=(holds(p)||fades(p))&&!v.oneShot&&steady(left,right,rate,fades(p))
+ return held?{buffer:buffer(held.left,held.right,rate),loop:held.loop,fall:held.fall}:{buffer:buffer(left,right,rate),loop}
+ }
  if(parts?.[0])return parts.map(p=>({
- buffer:buffer(p.left,p.right,p.rate),rate:v.oneShot?1:2**((e.m-p.root)/12),loop:p.loop,
+ ...(p.loop?{buffer:buffer(p.left,p.right,p.rate),loop:p.loop}:keep(p.left,p.right,p.rate,null)),rate:v.oneShot?1:2**((e.m-p.root)/12),
  delay:p.delay||0,pan:p.pan||0,
  level:p.scale*(isBrass(v)?.32:v.mode==='chords'?.32:v.mode==='bass'?.43:.29)/Math.sqrt(parts.length),
  hit:v.oneShot||lib==='concert'&&/^(concert |spiccato)/.test(concertName(v))
@@ -89,10 +112,10 @@ function makeLive(ctx,offline=false){
  const percussion={kick:v.live?35:36,snare:v.live&&e.g<.6?40:38,clap:39,hats:e.t%8>=5.9?46:42,tambourine:54,shaker:70}
  const pitch=drum?percussion[v.name]||e.m:e.m
  const anchor=anchors.reduce((a,b)=>Math.abs(pitch-a)<=Math.abs(pitch-b)?a:b)
- const data=sample(bank,anchor),b=buffer(data,null,24000)
- return [{buffer:b,rate:2**((drum?v.shift+Math.sin(v.seed+e.t*7)*.095:e.m-anchor)/12),
+ const data=sample(bank,anchor)
+ return [{...(drum?{buffer:buffer(data,null,24000),loop:null}:keep(data,null,24000,[data.length*.49,data.length*.88])),rate:2**((drum?v.shift+Math.sin(v.seed+e.t*7)*.095:e.m-anchor)/12),
  level:({kick:.86,snare:.62,hat:.21,bass:.48,chords:.31}[v.mode]||.32),
- hit:drum,loop:drum?null:[data.length*.49,data.length*.88]}]
+ hit:drum}]
  }
  return null
  }
@@ -104,6 +127,9 @@ function makeLive(ctx,offline=false){
  const bass=v.mode==='bass',percussion=['kick','snare','hat'].includes(v.mode)
  const synth=!parts
  if(synth)parts=[{detune:0,level:bass?.26:.135},{detune:v.detune??(bass?-1200:5.5),level:bass?.09:.069}]
+ const program=percussion||track.long?-1:programFor(v),ringing=rings(program)&&v.release==null&&!v.gate
+ // Struck and plucked strings keep vibrating after the finger moves on.
+ if(ringing)hold=Math.max(hold,Math.min(.9,hold+.55))
  const shape=brassShape(v,e,hold),onset=at
  for(const part of parts){
  at=onset+(part.delay||0)
@@ -131,23 +157,25 @@ function makeLive(ctx,offline=false){
  const depth=ctx.createGain(),lfo=ctx.createOscillator()
  lfo.frequency.value=shape.hz;depth.gain.setValueAtTime(0,at+.14)
  depth.gain.linearRampToValueAtTime(shape.vibrato,at+Math.min(.56,hold))
- lfo.connect(depth).connect(source.detune);lfo.start(at);lfo.stop(at+hold+shape.release)
+ lfo.connect(depth).connect(source.detune);lfo.start(at);lfo.stop(at+hold+shape.release*2)
  }
  }else if(v.sung&&hold>.27){
  const depth=ctx.createGain(),lfo=ctx.createOscillator()
  lfo.frequency.value=4.85+variation*.32
  depth.gain.setValueAtTime(0,at);depth.gain.linearRampToValueAtTime(10,at+Math.min(.48,hold))
- lfo.connect(depth).connect(source.detune);lfo.start(at);lfo.stop(at+hold+.15)
+ lfo.connect(depth).connect(source.detune);lfo.start(at);lfo.stop(at+hold+.56)
  }
- const tail=shape?.release??v.release??(track.long?.005:percussion?.025:bass?.064:programFor(v)===0?.42:v.mode==='chords'?.24:.15)
+ const tail=shape?.release??v.release??(track.long?.005:percussion?.025:bass?.12:ringing?.6:program>=0&&program<8?.45:v.mode==='chords'?.4:.28)
  const attack=shape?.attack??Math.min(hold*.45,track.long?.003:percussion?.001:Math.max(.002,v.attack))
  const amp=part.level*e.g*(1+variation*.035)
  const end=at+hold
  env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(amp*(shape?.accent??1),at+attack)
  if(shape&&hold>.18){env.gain.linearRampToValueAtTime(amp*shape.body,at+Math.min(hold*.4,.11));env.gain.linearRampToValueAtTime(amp*(shape.body+shape.swell),at+hold*.71)}
- const decay=shape?shape.body:synth?Math.max(.05,Math.exp(-hold*v.decay)):1
+ const decay=shape?shape.body:synth?Math.max(.05,Math.exp(-hold*v.decay)):part.fall?10**(-Math.min(36,part.fall*.6*hold)/20):program>=0&&program<8||program>=24&&program<=28?10**(Math.min(9,hold*4.5)/20):1
  env.gain.exponentialRampToValueAtTime(Math.max(.00001,amp*decay),end)
- env.gain.exponentialRampToValueAtTime(.00001,end+tail)
+ // An even fade the ear can follow, instead of a drop that is silent within a few milliseconds.
+ env.gain.setTargetAtTime(0,end,tail/3)
+ const over=end+tail*(percussion||track.long?1:2)
  filter.type='lowpass'
  let cutoff=track.long?20000:clamp((synth?7800:17500)*(.12+v.shine)*(.52+e.g*.66),320,20000)
  filter.frequency.setValueAtTime(shape?.cutoff??cutoff,at)
@@ -156,15 +184,15 @@ function makeLive(ctx,offline=false){
  if(part.pan){let stereo=ctx.createStereoPanner();stereo.pan.value=part.pan;env.connect(stereo).connect(bus.gain)}
  else env.connect(bus.gain)
  if(part.buffer)source.start(at,offset);else source.start(at)
- source.stop(end+tail+.01)
- const entry={source,end:end+tail,at}
+ source.stop(over+.01)
+ const entry={source,end:over,at}
  track.active.add(entry);source.onended=()=>track.active.delete(entry)
  }
  }
  let current=null,next=null,timer=null
  function retire(track,at){
  track.bus.close(at)
- for(const job of track.active)if(job.end>at)job.source.stop(Math.min(job.end+.01,at+.065))
+ for(const job of track.active)if(job.end>at)job.source.stop(Math.min(job.end+.01,at+.26))
  }
  function promote(){
  if(next&&ctx.currentTime>=next.start){
@@ -263,21 +291,9 @@ function makeLive(ctx,offline=false){
  tr.bus.gain.gain.setTargetAtTime(trimFor(n.sounds[at])*ratio,ctx.currentTime,.012)
  }
  }
- // -1 lifts the bass away, 1 sinks everything under a resonant low-pass.
- function gravity(x){
- const now=ctx.currentTime,down=Math.max(0,x),up=Math.max(0,-x)
- sweep.frequency.setTargetAtTime(21000*(170/21000)**down,now,.03);sweep.Q.setTargetAtTime(.7+down*7,now,.03)
- lift.frequency.setTargetAtTime(10*170**up,now,.03);haze.gain.setTargetAtTime(Math.max(down,up)*.5,now,.05)
- }
- let hand=null
- function tap(part,m,g=.8,hold=.55){
- const v=part.timbre?{...part,name:part.timbre}:part
- if(hand?.key!==v.name){hand?.bus.close(ctx.currentTime+1);hand={key:v.name,v,bus:channel(v,{room:.35,bpm:108}),active:new Set()}}
- sound(hand,{t:0,m,d:4,g},ctx.currentTime+.004,hold)
- }
  function spectrum(bins){analyser.getByteFrequencyData(bins);return bins}
  function tapStream(){const out=ctx.createMediaStreamDestination();analyser.connect(out);return {stream:out.stream,close(){analyser.disconnect(out)}}}
- return {queue,stop,read,pump,retrim,gravity,tap,spectrum,tapStream}
+ return {queue,stop,read,pump,retrim,spectrum,tapStream}
 }
 
 async function liveBounce(n){

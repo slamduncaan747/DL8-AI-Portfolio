@@ -16,7 +16,7 @@ This repo is only the website. Each project's own code lives in its repo.
 
 | Route | |
 |---|---|
-| `/` | The wall of demos, then four bands with something to try from each: the arm in the dark, a ski race replay, Otto's betting and a melody made of noise |
+| `/` | The wall of demos, then five bands: the arm in the dark, a ski race replay, Orbit at work, Otto's betting and a melody made of noise |
 | `/ping-pong` `/skiddle` `/orbit` `/otto` `/melody-diffuser` | The demos, each under a bar in its own color |
 | `/skiddle/watch` | Skiddle's spectator page: the AI against twelve scripted skiers |
 | `/skiddle/write-up` `/orbit/write-up` `/melody-diffuser/write-up` | How they work |

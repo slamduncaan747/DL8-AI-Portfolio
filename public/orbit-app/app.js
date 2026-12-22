@@ -56,7 +56,6 @@ $('seek').onchange=e=>jump(+e.target.value)
 $('redo').onclick=()=>jump(past.length+1)
 function commit(n,raw,remember=true,start=remember){
  if(rec)return
- if(typeof takes!=='undefined'&&takes){if(takes.busy){generation++;thinking=false}takes=null;$('takes').hidden=true}
  if(remember){titles.set(n,raw);past.push(s);past=past.slice(-32);future=[]}
  let pos=playing?Math.max(0,audio.currentTime-origin)*s.bpm/15:0
  s=n;revision++;if(held>=span(n))held=0
@@ -64,7 +63,7 @@ function commit(n,raw,remember=true,start=remember){
  let active=s.sounds.length>0;document.body.classList.toggle('music',active)
  refreshSamples(n);$('actions').hidden=!active&&!past.length;$('play').disabled=!active;$('undo').disabled=!past.length
  $('title').textContent=active?(n.title||raw).slice(0,54):'What do you hear?'
- $('status').textContent=active?desc(n):'Start with a sound, a mood, or a melody.'
+ $('status').textContent=active?desc(n):'Describe a sound, a place or a feeling. Build it one instrument at a time.'
  let response=n.ch.length?n.key+' · '+n.bpm+' BPM · '+n.ch.length+' bars':'Ready for a new idea.'
  if(typeof onSong==='function')onSong()
  say(response);if(!remember)return;journal.unshift([raw,desc(n)+'   '+response]);journal=journal.slice(0,60)
@@ -120,8 +119,7 @@ function needModel(text){
 }
 function resumeWish(){
  const text=wish;wish=''
- if(!text)return
- if(text==='three takes on this song')openTakes();else dispatch(text)
+ if(text)dispatch(text)
 }
 const voiceQueue=[]
 initTrace()
@@ -129,11 +127,15 @@ initMelody()
 function editReason(e){
  const m=String(e?.message||'')
  if(e instanceof SyntaxError||/unreadable|incomplete|did not return an edit/i.test(m))return 'Incomplete or unreadable score. Try a shorter passage.'
- if(/quota|rate limit|429/i.test(m))return 'Provider rate limit. Check quota in Models.'
- if(/key|billing|access|401|403/i.test(m))return 'Model access failed. Check your key and billing in Models.'
- if(/provider|fetch|network|HTTP|timed out|unavailable|connect/i.test(m))return 'Composer unavailable. Check the connection in Models.'
+ if(e?.question)return m
+ if(e?.instrument)return 'No sound called “'+e.instrument.slice(0,40)+'”. Try another instrument.'
+ const service=!!e?.provider
+ if(service&&/length|too long/i.test(m))return 'This song is too large for one request. Try a shorter edit.'
+ if(service&&/quota|rate limit|429/i.test(m))return 'Provider rate limit. Check quota in Models.'
+ if(service&&/key|billing|access|401|403/i.test(m))return 'Model access failed. Check your key and billing in Models.'
+ if(service)return 'Composer unavailable. Check the connection in Models.'
  if(/chord|Dm7/i.test(m))return 'Invalid harmony. Try one chord per bar.'
- if(/action|instrument|mode|sound/i.test(m))return 'Unsupported action or instrument. Try a name from Sounds.'
+ if(/\b(?:action|instrument|mode|sound)s?\b/i.test(m))return 'That change didn’t fit this song. Name the part and how it should change.'
  if(/note|beat|number|range|section/i.test(m))return 'Score outside musical limits. Try fewer bars or notes.'
  return 'Could not apply that edit. Specify the instrument and change.'
 }
@@ -173,9 +175,9 @@ async function dispatch(raw,source='text'){
  if(/^(start over|reset|clear everything|new song)$/.test(a))return control('session.reset',()=>$('clear').click())
  if(/^(?:play |start |try )?(?:the )?(?:warp demo|sci[- ]?fi demo|disco demo)$/.test(a))return warpDemo()
  if(/^(?:launch(?: it| this)?|(?:turn|make|build) (?:this|it) (?:into )?(?:a )?full (?:song|track|arrangement)|arrange (?:it|this)|full arrangement)$/.test(a))return control('arrange.launch',launchSong)
- if(/^(?:(?:show|give) me )?(?:three |3 |some )?(?:takes|alternate takes|alternatives|variations|options)$/.test(a))return control('takes.open',openTakes)
- if(/^(?:open )?jam(?: mode)?$/.test(a))return control('jam.open',()=>toggleJam(true))
- if(/^keep (?:that|the|my) (?:jam|loop|riff|part)$/.test(a))return control('jam.keep',keepJam)
+ const place=s.sounds.length&&a.match(/^(?:go|jump|skip) (?:back )?to (?:the )?(.+)$/)
+ if(place)return control('transport.seek',()=>goTo(place[1]))
+ if(/^(?:help|what can i say|commands)$/.test(a))return phrases()
  if(/^(?:unsolo|clear solos?|solo off)$/.test(a))return control('mix.solo',()=>soloPart(''))
  const alone=a.match(/^solo (?:the |my )?(.+)$/)
  if(alone)return control('mix.solo',()=>soloPart(alone[1]),{track:alone[1]})
@@ -185,6 +187,9 @@ async function dispatch(raw,source='text'){
  return say('Finishing your last request…')
  }
  if(/^(?:sing it again|retake(?: the)? lead|redo my melody)$/.test(a))return singLead(s.sounds.findLast(v=>v.sung)?.name||'')
+ const wanted=!/\b(?:don't|dont|not|never|vocals?)\b/.test(a)&&a.match(/^(?:(?:let me|can i|i want to|i'll|i will|i'm going to) )?(?:sing|hum|whistle) (?:me |in )?(?:a |an |the |my |some )?(.+?)(?: (?:part|line|melody|lead|solo))?$/)
+ const picked=wanted&&findLeadSound(wanted[1])
+ if(picked&&!rec){chooseLeadSound(picked);return control('transcribe.vocal_melody',()=>record(true),{inst:picked})}
  let cue=captureCue(a)
  if(cue)return cue==='lead'?control('transcribe.vocal_melody',()=>record(true),{inst:'lead_synth'}):control('record.vocal',()=>record(false))
  let stamp=revision,eventsCommitted=false,job=++generation,recovered,usingModel=false
@@ -207,13 +212,15 @@ async function dispatch(raw,source='text'){
  let intent={action:'vocal.set_tone',air:!/original|natural|unprocessed/.test(a)}
  n=applyIntent(s,intent);events=[{...prompt,intent}]
  answer=intent.air?'Airy vocal · brighter tone, original melody':'Original vocal'
+ }else if(!model&&NEXT.test(a)){
+ n=nextPart(s);answer='Added '+n.focus;events=[{...prompt,intent:{action:'track.add',inst:instId(n.focus)}}]
  }else if(model&&!parseScene(s,raw,previous)){
  usingModel=true;thinking=true;say('Composing with '+modelName+'…');document.body.classList.add?.('composing')
  let previewed=false
  const valid=()=>stamp===revision&&job===generation&&!rec
  try{
- const result=await improvise(s,raw,valid,typeof AudioContext==='undefined'?null:(draft,count)=>{
- previewed=true;listen2(draft);say(count+(count>1?' parts':' part')+' in · latest '+draft.focus+' · still writing…')
+ const result=await improvise(s,raw,valid,typeof AudioContext==='undefined'?null:draft=>{
+ previewed=true;listen2(draft);say('Hearing '+draft.focus+' · finishing…')
  })
  if(!result||!valid())return emitEvent({...prompt,status:'superseded'})
  n=result.state;answer=result.reply||raw;reviewFailed=result.reviewFailed
@@ -223,19 +230,19 @@ async function dispatch(raw,source='text'){
  if(!valid())return emitEvent({...prompt,status:'superseded'})
  const local=recoverPhrase(s,a,source,previous)
  if(!local)throw err
- recovered=editReason(err);n=local.state
+ recovered=editReason(err);n=settle(s,local.state,raw,{written:false})
  events=local.events.map(e=>({...e,transcript:raw,via:'local-fallback',reason:recovered}))
  }
  }else{
- ;({state:n,events}=runPhrase(s,raw,source,previous))
+ ;({state:n,events}=runPhrase(s,raw,source,previous));n=settle(s,n,raw,{written:false})
  }
  let changed=JSON.stringify(cleanJSON(n))!==JSON.stringify(cleanJSON(s))
  if(events.length===1&&events[0].intent.action==='track.expression'){
  const intent=events[0].intent
  answer=({brassy:'Brighter attack',natural:'Natural phrasing',warm:'Warmer tone'}[intent.tone])+' · '+intent.targets.map(j=>n.sounds[j].name).join(', ')
  }
- if(changed){commit(n,answer);eventsCommitted=true;conversation.push({request:raw,result:answer});if(recovered)say('Applied locally · '+recovered);else if(!model&&!context&&!a.match(pattern)&&raw.split(/\s+/).length>3&&!past.at(-1)?.sounds.length&&events[0]?.intent.action==='score.patch')say('Quick sketch from a template. Connect Claude in Models to have this composed for real.')
- else if(usingModel&&answer!==raw&&!reviewFailed)say(answer)
+ if(changed){commit(n,answer);eventsCommitted=true;conversation.push({request:raw,result:answer});if(recovered)say('Applied locally · '+recovered);else if(!model&&!context&&!a.match(pattern)&&raw.split(/\s+/).length>3&&!past.at(-1)?.sounds.length&&events[0]?.intent.action==='score.patch')say('A simple start. Connect Claude in Models to have ideas like this composed for real.')
+ else if(usingModel&&answer!==raw&&!reviewFailed)say(answer+(s.sounds.length===1?' · Say “next” for another instrument.':''))
  else if(reviewFailed)say("First draft applied. The review was unavailable.")}
  for(let e of events)emitEvent({t:prompt.t,...e,status:changed?'applied':e.intent.action.endsWith('_instrument')?'confirmed':'unchanged'})
  if(!changed&&events.at(-1)?.intent.action==='track.expression')say('Already at that setting · '+answer)
@@ -314,8 +321,8 @@ $('log').onclick=()=>{show('History','<div id=history></div><button id=back>Undo
 
 function captureCue(a){
  if(/\b(?:do not|don't|dont|never|cancel|stop|no)\b/.test(a))return ''
- if(/^(?:sing|hum|record) (?:a |my |the )?(?:lead(?: line)?|melody|tune|hook)$|^(?:i want to|let me|can i|i['’]ll|i will|i'm going to) (?:hum|sing)(?: (?:you )?(?:a |the |my )?(?:lead(?: line)?|melody|tune|hook|something))?$/.test(a))return 'lead'
- if(/^(?:hum|hum lead|record melody|start here)$|\b(?:i(?:'ll| will|’ll)|let me|going to|gonna) (?:sing|hum) (?:it|a (?:melody|lead)|the (?:melody|lead))\b/.test(a))return 'lead'
+ if(/^(?:sing|hum|whistle|record) (?:a |my |the )?(?:lead(?: line)?|melody|tune|hook|part|line|solo)$|^(?:i want to|let me|can i|i['’]ll|i will|i'm going to) (?:hum|sing|whistle)(?: (?:you )?(?:a |the |my )?(?:lead(?: line)?|melody|tune|hook|part|line|solo|something))?$/.test(a))return 'lead'
+ if(/^(?:hum|whistle|hum lead|record melody|start here)$|\b(?:i(?:'ll| will|’ll)|let me|going to|gonna) (?:sing|hum|whistle) (?:it|a (?:melody|lead|part|line)|the (?:melody|lead|part|line))\b/.test(a))return 'lead'
  if(/\b(?:record|do|track|lay down|sing) (?:some |a |the |my )?(?:lead )?vocals?\b/.test(a))return 'voice'
  return ''
 }
@@ -344,7 +351,7 @@ function warpDemo(){
  past=[...past,...stops.slice(0,-2)].slice(-31);s=stops.at(-2)
  conversation=[]
  commit(n,'Warp · Disco in D minor');drawStream()
- say('Use ‹ to step back through the arrangement, or sing a lead.')
+ say('Use ‹ to step back through the arrangement, or whistle a part.')
 }
 $('tryWarp').onclick=warpDemo
 $('tryBlue').onclick=()=>{

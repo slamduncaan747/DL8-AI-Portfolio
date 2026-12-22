@@ -19,6 +19,7 @@ for(let [name,mode] of Object.entries(concertModes))patches[name]=[mode,.002,2,.
 const localConcert=new Map()
 function concertName(v){
  if(Object.hasOwn(concert,v.name))return v.name
+ if(v.sung&&Object.hasOwn(concert,v.timbre||'')&&concert[v.timbre][0]===programFor(v))return v.timbre
  return concertNames.find(name=>!name.startsWith('concert ')&&concert[name][0]===programFor(v))
 }
 function expression(v,e){
