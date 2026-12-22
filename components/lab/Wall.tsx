@@ -3,16 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { preconnect, preload } from "react-dom";
 import { Arrow } from "@/components/Mark";
-import { DEMOS, type Demo } from "@/lib/demos";
+import { DEMOS, demoOrigin, type Demo } from "@/lib/demos";
 
 const INK = { white: "#ffffff", black: "#121212" };
 /** below this width the strips lie down and stack (the same number is in globals.css) */
 const STACKED = "(max-width: 759px)";
 
 /**
- * The home page's first screen: every demo running side by side. Pointing at a
- * strip opens it, choosing it fills the wall and then opens the demo.
+ * The home page's first screen: every demo side by side. Pointing at a strip
+ * opens it and starts its footage, choosing it fills the wall and then opens
+ * the demo.
+ *
+ * The links only take up room and catch the pointer; each one snaps to its new
+ * width. What moves is the pane inside it, a card as wide as the wall that the
+ * next card covers. Cards slide with transforms, so nothing is laid out or
+ * painted while they do.
  */
 export function Wall() {
   const router = useRouter();
@@ -20,6 +27,13 @@ export function Wall() {
   const [leaving, setLeaving] = useState(false);
   const wall = useRef<HTMLDivElement>(null);
   const touch = useRef(false);
+
+  preload(`/loops/${DEMOS[0].loop}.webp`, { as: "image", fetchPriority: "high" });
+  // get a head start on the demo that is being looked at
+  useEffect(() => {
+    const at = demoOrigin(DEMOS[open].slug);
+    if (at) preconnect(at);
+  }, [open]);
 
   // On a phone the strip a third of the way down the screen counts as the open one.
   useEffect(() => {
@@ -47,9 +61,17 @@ export function Wall() {
     }
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     e.preventDefault();
+    // how much the footage has to grow to fill the wall, ending where the demo page shows its still
+    const film = e.currentTarget.querySelector<HTMLElement>(".film")!;
+    const { clientWidth: w, clientHeight: h } = wall.current!;
+    const size = film.offsetWidth;
+    const grow = Math.max(w, h) / size;
+    film.style.setProperty("--grow", String(grow));
+    film.style.setProperty("--grow-x", `${(w - size) / 2}px`);
+    film.style.setProperty("--grow-y", `${(size * grow - size) * (0.5 - (DEMOS[i].focusY ?? 0.5))}px`);
     setOpen(i);
     setLeaving(true);
-    setTimeout(() => router.push(href), 380);
+    setTimeout(() => router.push(href), 300);
   };
 
   return (
@@ -60,12 +82,14 @@ export function Wall() {
           href={`/${d.slug}`}
           className="strip"
           data-open={i === open}
+          data-after={i > open}
           onPointerDown={(e) => (touch.current = e.pointerType === "touch")}
           onPointerEnter={(e) => e.pointerType === "mouse" && !leaving && setOpen(i)}
           onFocus={(e) => e.currentTarget.matches(":focus-visible") && !leaving && setOpen(i)}
           onClick={(e) => choose(e, i, `/${d.slug}`)}
           style={
             {
+              "--i": i,
               "--color": d.color,
               "--top": d.top ?? d.color,
               "--say": INK[d.ink],
@@ -75,19 +99,23 @@ export function Wall() {
             } as CSSProperties
           }
         >
-          <Loop demo={d} className="film" eager={i === 0} />
-          <span className="wash" />
-          <span className="floor" />
-          <span className="name">
-            {d.stack.map((word) => (
-              <span key={word}>{word}</span>
-            ))}
-          </span>
-          <span className="say">
-            <span>{d.line}</span>
-            <span className="go">
-              <span>{d.action}</span>
-              <Arrow size={22} />
+          <span className="pane">
+            <Loop demo={d} className="film" play={i === open} eager={i === 0} />
+            <span className="wash" />
+            <span className="floor" />
+            {/* the name is set twice, narrow and wide; opening a strip fades one into the other as it stretches */}
+            <span className="name thin">
+              <Name demo={d} />
+            </span>
+            <span className="name wide" aria-hidden="true">
+              <Name demo={d} />
+            </span>
+            <span className="say">
+              <span>{d.line}</span>
+              <span className="go">
+                <span>{d.action}</span>
+                <Arrow size={22} />
+              </span>
             </span>
           </span>
         </Link>
@@ -96,10 +124,19 @@ export function Wall() {
   );
 }
 
-/** A demo's footage: plays while it is on screen, and stays a still for anyone who asked for less motion or data. */
-export function Loop({ demo: d, className, eager }: { demo: Demo; className?: string; eager?: boolean }) {
+function Name({ demo: d }: { demo: Demo }) {
+  return d.stack.map((word) => <span key={word}>{word}</span>);
+}
+
+/**
+ * A demo's footage. Only the open strip's runs, and only while it is on
+ * screen: five films at once is more than many laptops can decode smoothly.
+ * It stays a still for anyone who asked for less motion or data.
+ */
+function Loop({ demo: d, className, play, eager }: { demo: Demo; className?: string; play: boolean; eager?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
+    if (!play) return;
     const el = video.current!;
     const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     if (saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -109,8 +146,11 @@ export function Loop({ demo: d, className, eager }: { demo: Demo; className?: st
       else el.pause();
     });
     seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
+    return () => {
+      seen.disconnect();
+      el.pause();
+    };
+  }, [play]);
   const src = `/loops/${d.loop}`;
   return (
     <video ref={video} className={className} poster={`${src}.webp`} muted loop playsInline preload={eager ? "auto" : "none"} width={1080} height={1080} aria-hidden="true" tabIndex={-1}>

@@ -119,8 +119,8 @@ export function SightTest() {
             >
               <span className="flex min-h-0 w-full flex-1 items-end bg-black/15">
                 <span
-                  className={`block w-full transition-[height,background-color] duration-300 motion-reduce:transition-none ${i === at ? "bg-white" : "bg-white/50 group-hover:bg-white/70"}`}
-                  style={{ height: `${q.ret * 100}%` }}
+                  className={`block h-full w-full origin-bottom transition-[transform,background-color] duration-300 motion-reduce:transition-none ${i === at ? "bg-white" : "bg-white/50 group-hover:bg-white/70"}`}
+                  style={{ transform: `scaleY(${q.ret})` }}
                 />
               </span>
               <span className={`mt-2 w-full text-center text-[14.5px] leading-none tabular-nums ${i === at ? "font-[700]" : ""}`}>{t.tick(q.x)}</span>

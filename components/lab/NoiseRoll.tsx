@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { fitCanvas } from "@/lib/canvas";
 import { corruption, noiseSample, T } from "@/lib/diffusion";
 import { HOLD, REST, SAMPLE_MELODY } from "@/lib/melody-sample";
 import type { Pluck } from "@/lib/pluck";
@@ -97,6 +98,9 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
     let visible = true;
     let last = 0;
     let shown = Math.round(t.current);
+    let w = 1;
+    let h = 1;
+    let font = "";
 
     if (intro) {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -105,7 +109,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
       }
     }
 
-    const draw = (w: number, h: number) => {
+    const draw = () => {
       ctx.clearRect(0, 0, w, h);
       const lo = mix(NEAR.lo, FAR.lo, zoom);
       const hi = mix(NEAR.hi, FAR.hi, zoom);
@@ -120,7 +124,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
 
       ctx.fillStyle = "rgba(255,255,255,0.05)";
       for (let bar = 0; bar < 4; bar += 2) ctx.fillRect(x(bar * 16), 0, cw * 16, h);
-      ctx.font = `500 12px ${getComputedStyle(el).fontFamily}`;
+      ctx.font = font;
       ctx.textBaseline = "bottom";
       for (let c = 0; c <= 128; c += 12) {
         const line = Math.round(y(c - 0.5)) + 0.5;
@@ -180,7 +184,7 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
         c.on = mix(c.on, on, k);
         c.noise = mix(c.noise, noise, k);
       });
-      draw(el.clientWidth, el.clientHeight);
+      draw();
       if (moving && visible) raf = requestAnimationFrame(frame);
     };
     wake.current = () => {
@@ -188,11 +192,9 @@ export function NoiseRoll({ className = "", intro = true }: { className?: string
     };
 
     const size = new ResizeObserver(() => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      el.width = Math.round(el.clientWidth * dpr);
-      el.height = Math.round(el.clientHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(el.clientWidth, el.clientHeight);
+      ({ w, h } = fitCanvas(el, ctx));
+      font = `500 12px ${getComputedStyle(el).fontFamily}`;
+      draw();
       wake.current();
     });
     size.observe(el);

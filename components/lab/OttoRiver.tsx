@@ -113,8 +113,8 @@ export function OttoRiver() {
                 {bets.map((v, i) => (
                   <div key={i} className="flex h-full flex-1 items-end px-px" onPointerEnter={() => setOver(i)} onPointerDown={() => setOver(i)}>
                     <div
-                      className="w-full transition-[height,background-color] duration-500 ease-out motion-reduce:transition-none"
-                      style={{ height: `${Math.max(0.6, v * 100)}%`, transitionDelay: `${i * 9}ms`, background: over === i ? "#5a4a1c" : "#121212" }}
+                      className="h-full w-full origin-bottom transition-[transform,background-color] duration-500 ease-out motion-reduce:transition-none"
+                      style={{ transform: `scaleY(${Math.max(0.006, v)})`, transitionDelay: `${i * 9}ms`, background: over === i ? "#5a4a1c" : "#121212" }}
                     />
                   </div>
                 ))}
@@ -193,7 +193,7 @@ function Win({ label, value, ci, color }: { label: string; value: number; ci: nu
         </span>
       </div>
       <div className="mt-1.5 h-4 bg-black/10" aria-hidden="true">
-        <div className="h-full transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${(value / MAX_WIN) * 100}%`, background: color }} />
+        <div className="h-full origin-left transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${value / MAX_WIN})`, background: color }} />
       </div>
     </li>
   );

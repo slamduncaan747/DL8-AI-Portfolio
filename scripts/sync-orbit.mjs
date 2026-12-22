@@ -30,6 +30,8 @@ edit("app.js", [
   ["<button id=sourceZip>Save source ZIP</button>", ""],
   ["$('sourceZip').onclick=", "if($('sourceZip'))$('sourceZip').onclick="],
 ]);
+// it redraws its whole canvas about 48 times a second; fewer pixels keep that smooth on sharp screens
+edit("visual.js", [["Math.sqrt(8400000/(w*h))", "Math.sqrt(3200000/(w*h))"]]);
 
 const guide = new Function(readFileSync(`${repo}/web/composer.js`, "utf8").match(/const composerGuide=`[^`]*`/)[0] + ";return composerGuide")();
 mkdirSync("lib/orbit", { recursive: true });

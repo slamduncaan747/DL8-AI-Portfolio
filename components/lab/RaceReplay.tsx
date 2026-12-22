@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fitCanvas } from "@/lib/canvas";
 
 interface Race {
   course: string;
@@ -28,30 +29,56 @@ const AI = "#ff5425";
 const NAVY = "#16406b";
 const PINE = ["#17403f", "#22585a", "#3b7f78", "#e8f3f7"];
 const LARCH = ["#a8651a", "#c98526", "#e3a83f", "#fff1cf"];
-const STRAIGHT = { x: 0, d: 0, vx: 0, vd: 1 };
+/** width of a tree picture in tree radii: the tree itself, then its shadow to the lower right */
+const TREE_SIZE = 3;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const nth = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 10 > 3 || Math.floor(n / 10) === 1 ? 0 : n % 10]}`;
 
-/** Position and direction at a time, on a smooth curve through the recorded points. */
-function where(s: Skier, hz: number, t: number) {
-  const n = s.x.length;
-  const f = clamp(t * hz, 0, n - 1.001);
+/** Value of a smooth curve through the recorded points, at point number f; with `slope`, how fast it changes there. */
+function curve(a: Float32Array, f: number, slope = false) {
+  const n = a.length;
   const i = Math.floor(f);
   const u = f - i;
-  const curve = (a: Float32Array) => {
-    const p0 = a[Math.max(0, i - 1)];
-    const p1 = a[i];
-    const p2 = a[Math.min(n - 1, i + 1)];
-    const p3 = a[Math.min(n - 1, i + 2)];
-    const c1 = (p2 - p0) / 2;
-    const c2 = p0 - 2.5 * p1 + 2 * p2 - p3 / 2;
-    const c3 = (p3 - p0) / 2 + 1.5 * (p1 - p2);
-    return [p1 + u * (c1 + u * (c2 + u * c3)), c1 + u * (2 * c2 + 3 * u * c3)];
-  };
-  const [x, vx] = curve(s.x);
-  const [d, vd] = curve(s.d);
-  return vx || vd ? { x, d, vx, vd } : { ...STRAIGHT, x, d };
+  const p0 = a[i > 0 ? i - 1 : 0];
+  const p1 = a[i];
+  const p2 = a[i + 1 < n ? i + 1 : n - 1];
+  const p3 = a[i + 2 < n ? i + 2 : n - 1];
+  const c1 = (p2 - p0) / 2;
+  const c2 = p0 - 2.5 * p1 + 2 * p2 - p3 / 2;
+  const c3 = (p3 - p0) / 2 + 1.5 * (p1 - p2);
+  return slope ? c1 + u * (2 * c2 + 3 * u * c3) : p1 + u * (c1 + u * (c2 + u * c3));
+}
+
+/** radius of the tree in its picture, in pixels: about as large as a big one gets on a sharp screen */
+const TREE_PX = 56;
+/** the same tree turned a few ways, so a wood doesn't look stamped */
+const TURNS = 4;
+
+/** Pictures of a tree from above: tiers of branches, turned a little against each other, and a shadow. */
+function drawTrees(colors: string[]) {
+  return Array.from({ length: TURNS }, (_, turn) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = TREE_SIZE * TREE_PX;
+    const g = c.getContext("2d")!;
+    const s = TREE_PX;
+    const tier = (size: number, twist: number, color: string, off = 0) => {
+      g.fillStyle = color;
+      g.beginPath();
+      for (let k = 0; k < 18; k++) {
+        const a = turn * 1.7 + twist + (k * Math.PI) / 9;
+        const q = size * (k % 2 ? 0.66 : 1) * s;
+        g.lineTo((1.1 + off) * s + Math.cos(a) * q, (1.1 + off) * s + Math.sin(a) * q);
+      }
+      g.fill();
+    };
+    tier(1, 0, "rgba(22,64,107,0.22)", 0.7);
+    tier(1, 0, colors[0]);
+    tier(0.72, 0.2, colors[1]);
+    tier(0.45, 0.4, colors[2]);
+    tier(0.2, 0.1, colors[3]);
+    return c;
+  });
 }
 
 /**
@@ -72,7 +99,7 @@ export function RaceReplay() {
   useEffect(() => {
     const el = canvas.current!;
     const strip = field.current!;
-    const ctx = el.getContext("2d")!;
+    const ctx = el.getContext("2d", { alpha: false })!; // it covers its box, so nothing behind it needs drawing
     const sctx = strip.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let race: Race | null = null;
@@ -83,6 +110,15 @@ export function RaceReplay() {
     let last = 0;
     let told = -1;
     let gone = false;
+    let w = 1;
+    let h = 1;
+    let font = "";
+    let sw = 1;
+    let sh = 1;
+    let pines: HTMLCanvasElement[] = [];
+    let larches: HTMLCanvasElement[] = [];
+    /** where each skier is this frame */
+    let now: Array<{ x: number; d: number; vx: number; vd: number }> = [];
 
     const load = async () => {
       const img = new Image();
@@ -91,6 +127,8 @@ export function RaceReplay() {
       if (gone) return;
       race = data;
       hill = img;
+      pines = drawTrees(PINE);
+      larches = drawTrees(LARCH);
       skiers = data.racers.map((r) => {
         const n = r.path.length / 2;
         const x = new Float32Array(n);
@@ -108,6 +146,7 @@ export function RaceReplay() {
         running.current = false;
         setPlaying(false);
       }
+      now = skiers.map(() => ({ x: 0, d: 0, vx: 0, vd: 1 }));
       setReady(true);
       wake.current();
     };
@@ -115,10 +154,16 @@ export function RaceReplay() {
     const draw = () => {
       if (!race || !hill) return;
       const { hz, length, hill: box } = race;
-      const w = el.clientWidth;
-      const h = el.clientHeight;
       const t = clock.current;
-      const now = skiers.map((s) => where(s, hz, t));
+      const at = (k: number, time: number) => clamp(time * hz, 0, skiers[k].x.length - 1.001);
+      for (let i = 0; i < skiers.length; i++) {
+        const f = at(i, t);
+        const p = now[i];
+        p.x = curve(skiers[i].x, f);
+        p.d = curve(skiers[i].d, f);
+        p.vx = curve(skiers[i].x, f, true);
+        p.vd = curve(skiers[i].d, f, true) || 1e-6;
+      }
       const s = clamp(h / 44, 6.5, 12); // pixels per metre
       const wide = w / s;
       const tall = h / s;
@@ -126,13 +171,12 @@ export function RaceReplay() {
       // The camera follows the AI, which sits right of the middle so its rivals stay in view.
       const left = clamp(now[0].d - wide * 0.64, box.d0, box.d1 - wide);
       let mid = 0;
-      for (let k = -4; k <= 4; k++) mid += where(skiers[0], hz, t + k * 0.3).x / 9;
+      for (let k = -4; k <= 4; k++) mid += curve(skiers[0].x, at(0, t + k * 0.3)) / 9;
       const top = clamp(mid - tall / 2, box.x0, box.x1 - tall);
       const X = (d: number) => (d - left) * s;
       const Y = (x: number) => (x - top) * s;
 
       const px = hill.width / (box.d1 - box.d0);
-      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(hill, (left - box.d0) * px, (top - box.x0) * px, wide * px, tall * px, 0, 0, w, h);
 
       ctx.lineCap = "round";
@@ -165,8 +209,8 @@ export function RaceReplay() {
         ctx.lineWidth = width;
         ctx.beginPath();
         for (let q = Math.max(0, t - seconds); q < t; q += 0.1) {
-          const p = where(skiers[i], hz, q);
-          ctx.lineTo(X(p.d), Y(p.x));
+          const f = at(i, q);
+          ctx.lineTo(X(curve(skiers[i].d, f)), Y(curve(skiers[i].x, f)));
         }
         ctx.lineTo(X(now[i].d), Y(now[i].x));
         ctx.stroke();
@@ -200,25 +244,8 @@ export function RaceReplay() {
       for (const [x, d, tallness, larch] of race.trees) {
         const r = tallness * 0.17;
         if (d < left - r - 2 || d > left + wide + r || x < top - r || x > top + tall + r) continue;
-        const cx = X(d);
-        const cy = Y(x);
-        // a tree from above: tiers of branches, turned a little against each other
-        const tier = (size: number, turn: number, color: string, off = 0) => {
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          for (let k = 0; k < 18; k++) {
-            const a = d + turn + (k * Math.PI) / 9;
-            const q = size * (k % 2 ? 0.66 : 1) * s;
-            ctx.lineTo(cx + off * s + Math.cos(a) * q, cy + off * s + Math.sin(a) * q);
-          }
-          ctx.fill();
-        };
-        tier(r, 0, "rgba(22,64,107,0.22)", r * 0.7);
-        const [outer, mid2, inner, tip] = larch ? LARCH : PINE;
-        tier(r, 0, outer);
-        tier(r * 0.72, 0.2, mid2);
-        tier(r * 0.45, 0.4, inner);
-        tier(r * 0.2, 0.1, tip);
+        const size = TREE_SIZE * r * s;
+        ctx.drawImage((larch ? larches : pines)[Math.abs(d) % TURNS], X(d) - 1.1 * r * s, Y(x) - 1.1 * r * s, size, size);
       }
 
       const order = now.map((p, i) => ({ i, d: p.d, over: t >= skiers[i].time ? skiers[i].time : null }));
@@ -227,7 +254,7 @@ export function RaceReplay() {
 
       // name the AI and whoever is nearest to it
       const rival = order[rank === 1 ? 1 : rank - 2].i;
-      ctx.font = `640 ${w < 600 ? 14 : 16}px ${getComputedStyle(el).fontFamily}`;
+      ctx.font = font;
       ctx.textBaseline = "middle";
       const tag = (i: number, color: string, up: boolean) => {
         const text = i ? skiers[i].name : race!.hits.some((at) => t >= at && t < at + 1.6) ? "AI hits a tree" : "AI";
@@ -244,8 +271,6 @@ export function RaceReplay() {
       tag(0, AI, above);
 
       // the whole field along the course
-      const sw = strip.clientWidth;
-      const sh = strip.clientHeight;
       sctx.clearRect(0, 0, sw, sh);
       sctx.fillStyle = "rgba(22,64,107,0.28)";
       sctx.fillRect(0, sh / 2 - 1, sw, 2);
@@ -259,7 +284,7 @@ export function RaceReplay() {
       const tick = Math.floor(t * 6);
       if (tick !== told) {
         told = tick;
-const first = order[0];
+        const first = order[0];
         const gap = (o: (typeof order)[number]) => {
           if (o === first) return o.over ? `${o.over.toFixed(2)} s` : "leads";
           return o.over && first.over ? `+${(o.over - first.over).toFixed(2)} s` : `${(first.d - o.d).toFixed(1)} m`;
@@ -288,12 +313,11 @@ const first = order[0];
     };
 
     const size = new ResizeObserver(() => {
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      for (const [c, cx] of [[el, ctx], [strip, sctx]] as const) {
-        c.width = Math.round(c.clientWidth * dpr);
-        c.height = Math.round(c.clientHeight * dpr);
-        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
+      ({ w, h } = fitCanvas(el, ctx, 1.6e6));
+      ({ w: sw, h: sh } = fitCanvas(strip, sctx));
+      ctx.fillStyle = "#cfdff0"; // until the hill has loaded
+      ctx.fillRect(0, 0, w, h);
+      font = `640 ${w < 600 ? 14 : 16}px ${getComputedStyle(el).fontFamily}`;
       draw();
     });
     size.observe(el);

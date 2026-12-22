@@ -344,7 +344,7 @@ function warp(w,h,D,t,step,pulse,bloom){
 function draw(now){
  requestAnimationFrame(draw)
  if(now-last<(reduced.matches?110:21))return;last=now
- const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(Math.max(devicePixelRatio,1.25),3,4096/Math.max(w,h),Math.sqrt(8400000/(w*h)))
+ const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(Math.max(devicePixelRatio,1.25),3,4096/Math.max(w,h),Math.sqrt(3200000/(w*h)))
  if(!w||!h)return
  if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
  const status=playing&&typeof live!=='undefined'&&live?live.read():null

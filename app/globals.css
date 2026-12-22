@@ -232,10 +232,16 @@ body {
 
 /* ---------------------------------------------------------------- the wall
    Five strips of footage, edge to edge. One is open; the rest wait at a
-   fixed width. The footage never rescales, it only slides, so what a closed
-   strip shows is a window onto the same picture. */
+   fixed width. Each strip is a pane as wide as the wall, and the next pane
+   lies on top of it, so opening one only slides the others along. The footage
+   slides under its pane to keep its subject in the part that shows.
+
+   Only transform and opacity may be animated here. Anything else (width,
+   font-stretch, filter) makes the browser lay out or paint the whole wall on
+   every frame. */
 .wall {
   container-type: size;
+  position: relative;
   display: flex;
   height: calc(100svh - var(--bar));
   min-height: 500px;
@@ -248,21 +254,41 @@ body {
   --film: max(var(--open), 100cqh);
   --w: var(--shut);
   --at: var(--fx);
-  position: relative;
+  --x: calc(var(--i) * var(--shut));
+  /* the wide name, squeezed to the size of the narrow one */
+  --squeeze: 0.134, 0.43;
   flex: none;
   width: var(--w);
   height: 100%;
-  overflow: hidden;
-  background: var(--color);
-  --focus: #fff;
-  transition: width 0.62s var(--glide);
+  outline: none;
 }
 .strip[data-open="true"] {
   --w: var(--open);
   --at: 0.5;
 }
-.strip:focus-visible {
-  outline-offset: -6px;
+.strip[data-after="true"] {
+  --x: calc((var(--i) - 1) * var(--shut) + var(--open));
+}
+.strip .pane {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100cqw;
+  height: 100%;
+  overflow: hidden;
+  contain: strict;
+  background: var(--color);
+  pointer-events: none;
+  transform: translateX(var(--x));
+  transition: transform 0.5s var(--glide);
+  will-change: transform;
+}
+.strip:focus-visible .pane::after {
+  content: "";
+  position: absolute;
+  inset: 6px auto 6px 6px;
+  width: calc(var(--open) - 12px);
+  outline: 3px solid #fff;
 }
 .strip .film {
   position: absolute;
@@ -273,18 +299,24 @@ body {
   max-width: none;
   /* keep the focus in the middle of the strip, but never past the footage's edge */
   transform: translateX(clamp(calc(var(--w) - var(--film)), calc(var(--w) / 2 - var(--film) * var(--at)), 0px));
-  transition: transform 0.62s var(--glide);
+  transition: transform 0.5s var(--glide);
+  will-change: transform;
   object-fit: cover;
 }
+/* these two are layers over the footage, so they are only as large as what shows */
 .strip .wash {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, var(--top), transparent clamp(150px, 30%, 300px));
+  inset: 0 auto auto 0;
+  width: var(--open);
+  height: clamp(150px, 30%, 300px);
+  background: linear-gradient(to bottom, var(--top), transparent);
 }
 .strip .floor {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, var(--color) 6%, transparent 46%);
+  inset: auto auto 0 0;
+  width: var(--open);
+  height: 46%;
+  background: linear-gradient(to top, var(--color) 13%, transparent);
   opacity: 0;
   transition: opacity 0.4s;
 }
@@ -294,23 +326,42 @@ body {
   top: clamp(14px, 1.3cqw, 24px);
   font-family: var(--font-display);
   font-weight: 760;
-  font-stretch: 50%;
-  font-size: calc((var(--shut) - 24px) / 2.95);
   line-height: 0.9;
   letter-spacing: -0.01em;
+  white-space: nowrap;
   color: var(--name);
-  transition:
-    font-stretch 0.62s var(--glide),
-    font-size 0.62s var(--glide);
+  transform-origin: 0 0;
+  will-change: transform, opacity; /* drawn once, at full size */
 }
 .strip .name span {
   display: block;
 }
-.strip[data-open="true"] .name {
+.strip .thin {
+  font-stretch: 50%;
+  font-size: calc((var(--shut) - 24px) / 2.95);
+  transition: opacity 0.12s 0.16s;
+}
+.strip .wide {
   font-stretch: 150%;
   font-size: clamp(52px, 6.7cqw, 132px);
   /* the wide letters stand taller than their line */
-  translate: 0 0.1em;
+  margin-top: 0.1em;
+  opacity: 0;
+  transform: scale(var(--squeeze));
+  transition:
+    transform 0.5s var(--glide),
+    opacity 0.12s 0.16s;
+}
+.strip[data-open="true"] .thin {
+  opacity: 0;
+  transition: opacity 0.07s;
+}
+.strip[data-open="true"] .wide {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s var(--glide),
+    opacity 0.07s;
 }
 .strip .say {
   position: absolute;
@@ -346,26 +397,29 @@ body {
 }
 .strip[data-open="true"] .say {
   opacity: 1;
-  transition: opacity 0.35s 0.22s;
+  transition: opacity 0.25s 0.14s;
 }
 .strip[data-open="true"] .floor {
   opacity: 1;
 }
-.strip:not([data-open="true"]):hover .film {
-  filter: brightness(1.08);
-}
 
 /* a chosen strip takes the whole wall before its page opens */
-.wall[data-leaving="true"] .strip {
-  --w: 0px;
-  transition-duration: 0.4s;
+.wall[data-leaving="true"] .pane,
+.wall[data-leaving="true"] .film {
+  transition-duration: 0.32s;
 }
 .wall[data-leaving="true"] .strip[data-open="true"] {
-  --w: 100cqw;
+  --x: 0px;
+}
+.wall[data-leaving="true"] .wash,
+.wall[data-leaving="true"] .floor {
+  width: 100%;
+}
+.wall[data-leaving="true"] .strip[data-after="true"] {
+  --x: 100cqw;
 }
 .wall[data-leaving="true"] .strip[data-open="true"] .film {
-  --film: max(100cqw, 100cqh);
-  transition: none;
+  transform: translate(var(--grow-x), var(--grow-y)) scale(var(--grow));
 }
 
 /* phones: the same strips lie down and stack */
@@ -378,9 +432,19 @@ body {
   }
   .strip,
   .strip[data-open="true"] {
+    --squeeze: 0.417, 1;
+    position: relative;
     width: 100%;
     height: max(280px, 76cqw);
+  }
+  .strip .pane {
+    width: 100%;
+    transform: none;
     transition: none;
+  }
+  .strip:focus-visible .pane::after {
+    width: auto;
+    right: 6px;
   }
   .strip .film {
     inset: 0;
@@ -391,27 +455,28 @@ body {
     transition: none;
   }
   .strip .wash {
-    background: linear-gradient(to bottom, var(--top), transparent 42%);
+    width: 100%;
+    height: 42%;
   }
   .strip .floor {
-    background: linear-gradient(to top, var(--color) 14%, transparent 52%);
+    width: 100%;
+    height: 52%;
+    background: linear-gradient(to top, var(--color) 27%, transparent);
   }
-  .strip .name,
-  .strip[data-open="true"] .name {
+  .strip .name {
     left: 18px;
     top: 16px;
     font-size: clamp(40px, 13cqw, 76px);
-    transition: font-stretch 0.7s var(--glide);
+  }
+  .strip .wide {
+    font-stretch: 112%;
+    margin-top: 0;
   }
   .strip .name span {
     display: inline;
   }
   .strip .name span + span::before {
     content: " ";
-  }
-  .strip[data-open="true"] .name {
-    font-stretch: 112%;
-    translate: none;
   }
   .strip .say,
   .strip[data-open="true"] .say {
@@ -444,13 +509,10 @@ body {
     position: absolute;
     clip-path: inset(50%);
   }
-  .wall[data-leaving="true"] .strip {
-    --w: 100%;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip,
+  .strip .pane,
   .strip .film,
   .strip .name,
   .strip .say,

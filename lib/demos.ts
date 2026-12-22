@@ -136,3 +136,9 @@ export const EMBED = {
   skiddleWatch: `${SKIDDLE.app}arena.html?course=larch-woods&bots=12&policy=rl/policies/allround.json&brain=1&focus=rl&cam=chase&loop=1`,
   orbit: ORBIT.app,
 };
+
+/** The server a demo loads from, if it isn't this one. */
+export function demoOrigin(slug: string) {
+  const app = { "ping-pong": PING_PONG.app, skiddle: SKIDDLE.app, otto: OTTO.app }[slug];
+  return app && new URL(app).origin;
+}

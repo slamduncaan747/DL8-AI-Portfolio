@@ -52,7 +52,7 @@ For an app that is deployed somewhere else, the page is one line:
 <EmbedPage slug="my-demo" tab="demo" src="https://..." title="What it is" />
 ```
 
-The footage is a square, silent clip of 7 to 17 seconds that loops cleanly. From a screen recording:
+The footage is a square, silent clip of 7 to 17 seconds that loops cleanly. Only the open strip plays; the others show their first frame, so start the clip on a good one. From a screen recording:
 
 ```bash
 ffmpeg -i take.mov -an -vf "crop=ih:ih,scale=1080:1080,fps=30" -c:v libx264 -crf 25 -pix_fmt yuv420p -movflags +faststart public/loops/my-demo.mp4
