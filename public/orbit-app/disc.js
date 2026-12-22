@@ -2,7 +2,7 @@
 // Light splits into colour across the grooves the way it does on a real disc, so the playhead is simply a light.
 const DISC_IN=.25,DISC_OUT=.965,DISC_VIEW=.32
 const discShader=`precision highp float;
-uniform vec2 res,at,mouse;uniform float R,tilt,roll,spin,head,play,near,night,pulse,wave,turn,t,lines;uniform sampler2D song;
+uniform vec2 res,at,mouse;uniform float R,tilt,roll,spin,head,play,near,night,pulse,wave,turn,t,lines,gain,focus,flash;uniform vec2 band;uniform sampler2D song;
 const float TAU=6.2831853;
 float g1(float x,float c,float w){x=(x-c)/w;return exp(-x*x);}
 vec3 rainbow(float x){return vec3(g1(x,.74,.17)+.30*g1(x,.04,.09),g1(x,.48,.15),g1(x,.20,.13)+.12*g1(x,.02,.1));}
@@ -21,9 +21,11 @@ void main(){
  float s,e;vec2 q=lay(p,s);float r=length(q),soft=1.6/(R*max(.35,cos(tilt)));
  // The page: warm paper by day, near black in full screen.
  vec2 uv=px/res;
- vec3 c=mix(vec3(.932,.934,.926)-.030*uv.y,vec3(.022,.023,.026),night);
+ vec3 c=mix(vec3(.932,.934,.926)-.030*uv.y,vec3(.030,.031,.035)-.010*uv.y,night);
  vec2 drop=lay(p-vec2(-sr*.10,.05+.12*sin(tilt)),e);float dr=length(drop);
  c*=1.-(.34-.1*night)*smoothstep(1.16,.80,dr)*smoothstep(.0,.2,dr);c*=1.-.16*exp(-max(0.,dr-1.)*5.);
+ // In the dark the disc is lit from behind, so its edge reads against the page.
+ float halo=exp(-max(0.,length(lay(p-vec2(.10,-.10),e))-.80)*2.1);c+=night*gain*vec3(.052,.055,.066)*halo;
  float beam,b2,b3,b4,sweep=head*TAU-TAU*.25;
  vec2 eye=mouse*.55;float drift=t*.045,ripple=wave*.22*exp(-pow((r-1.1+wave)*9.,2.));
  float bend=dot(q,eye)*.55+ripple;
@@ -33,10 +35,11 @@ void main(){
  vec3 c4=streak(q,r,3.7+eye.y*1.6-drift*.4,24.,bend+.15,b4);
  float show=mix(1.,.30,near),lead=mix(.55,1.05+.5*pulse,near)*mix(1.,.55,near*(1.-play));
  vec3 light=c1*beam*lead+(c2*b2*.95+c3*b3*.42+c4*b4*.30)*show;
- float grey=dot(light,vec3(.3,.5,.2));light=mix(light,vec3(grey)*vec3(1.02,1.,1.04),.34);
+ light*=gain;float grey=dot(light,vec3(.3,.5,.2));light=mix(light,vec3(grey)*vec3(1.02,1.,1.04),.34);
  float white=pow(beam,7.)*lead*.42+(pow(b2,8.)*.38+pow(b3,8.)*.2)*show;
  // Colour spills off the edge onto the paper.
- if(r>1.){float away=r-1.;vec3 spill=light*exp(-away*7.);c=mix(c*(1.-.11*spill.gbr-.09*spill.brg),c+spill*.22,night);}
+ white*=gain;
+ if(r>1.){float away=r-1.;vec3 thrown=light*(exp(-away*8.)*.30+exp(-away*2.1)*mix(.09,.20,near));vec3 spill=light*exp(-away*7.);c=mix(c*(1.-.11*spill.gbr-.09*spill.brg),c+thrown,night);}
  // Thickness, seen when the disc leans.
  vec2 low=lay(p-vec2(0.,.030*sin(tilt)),e);float rl=length(low);
  vec3 side=vec3(.10)+light*.32+.35*pow(abs(low.x),6.);
@@ -55,10 +58,12 @@ void main(){
  float on=max(n.r,max(n.g,n.b)),gone=fract(head-turnAt)*turn,hot=play*exp(-gone*.42);
  vec3 ink=n.rgb/max(on,.02);
  d=mix(d,mix(vec3(.70,.71,.73),ink,.18+.44*near)*(.5+.5*on)*(.80+.20*groove)+light*.55,smoothstep(.04,.3,on)*mix(.42,.80,near)*(1.-plain));
- d+=on*(ink*1.25+.30)*hot;
+ float here=step(band.x,(r-${DISC_IN})/${DISC_OUT-DISC_IN})*step((r-${DISC_IN})/${DISC_OUT-DISC_IN},band.y);
+ d*=1.-focus*(1.-here)*.62;d+=here*(focus*.9+flash*1.3)*(on*ink+.05*(1.-plain)*groove);
+ d+=on*(ink*1.25+.30)*hot*(1.-focus*(1.-here)*.7);
  }
- float lip=smoothstep(.022,.0,abs(r-.988))+smoothstep(.014,.0,abs(r-.139));
- d+=lip*(.16+.5*light+.25*pow(max(0.,-q.y),2.));
+ float lip=smoothstep(mix(.022,.013,night),.0,abs(r-mix(.988,.992,night)))+smoothstep(.014,.0,abs(r-.139));
+ d+=lip*(.16+.10*night+.5*light+.25*pow(max(0.,-q.y),2.));
  c=mix(c,d,body);
  }
  // Depth inside the hole.
@@ -92,8 +97,8 @@ function makeDisc(){
  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  gl.viewport(0,0,W,H)
  gl.uniform2f(u('res'),W,H);gl.uniform2f(u('at'),o.x*k,o.y*k);gl.uniform1f(u('R'),o.R*k);gl.uniform2f(u('mouse'),o.mx||0,o.my||0)
- for(const [key,v] of Object.entries({tilt:0,roll:0,spin:0,head:0,play:0,near:0,night:0,pulse:0,wave:0,turn:64,t:0,lines:84}))gl.uniform1f(u(key),o[key]??v)
- gl.drawArrays(gl.TRIANGLES,0,3);ctx.drawImage(c,0,0,w,h)
+ for(const [key,v] of Object.entries({tilt:0,roll:0,spin:0,head:0,play:0,near:0,night:0,pulse:0,wave:0,turn:64,t:0,lines:84,gain:1,focus:0,flash:0}))gl.uniform1f(u(key),o[key]??v)
+ gl.uniform2f(u('band'),...(o.band||[0,0]));gl.drawArrays(gl.TRIANGLES,0,3);ctx.drawImage(c,0,0,w,h)
  }
  }
 }

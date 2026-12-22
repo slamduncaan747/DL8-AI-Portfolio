@@ -12,7 +12,7 @@ function onSong(){
  for(const name of solos)if(!s.sounds.some(v=>v.name===name))solos.delete(name)
  $('players').replaceChildren(...s.sounds.map((v,i)=>{
  const row=el('li',{className:v.muted||solos.size&&!solos.has(v.name)?'off':''},el('i'),el('span',{textContent:v.name+(v.sung&&v.timbre&&v.timbre!==v.name?' · '+v.timbre:'')}))
- row.style.setProperty('--c',trackColor(i));return row
+ row.style.setProperty('--c',trackColor(i));row.onpointerenter=()=>sys.point=i;row.onpointerleave=()=>sys.point=-1;return row
  }))
  $('text').placeholder=s.sounds.length?'Add or change something…':'Describe what you want to hear…'
  $('share').hidden=!s.sounds.length;showNext()
@@ -28,7 +28,7 @@ function showNext(again){
 }
 $('fresh').onclick=()=>showNext(true)
 function phrases(){
- const rows=[['Add a part',['next','add a warm bass','a flute that answers the piano']],['Change it',['make the piano sparser','more hopeful in the second half']],['Mix',['make the bass quieter','mute the flute','solo piano','solo off']],['Harmony, pace',['Am7, Fmaj7, C, G','92 bpm','bar 3 Dm7']],['Shape',['turn this into a full song','go to the drop']],['Your voice',['whistle a part','sing a cello line','harmonize the lead']],['Session',['undo','redo','start over','export']]]
+ const rows=[['Add a part',['next','add a warm bass','a flute that answers the piano']],['Change it',['make the piano sparser','more hopeful in the second half']],['Mix',['make the bass quieter','mute the flute','solo piano','solo off']],['Harmony, pace',['Am7, Fmaj7, C, G','92 bpm','bar 3 Dm7']],['Shape',['turn this into a full song','go to the drop']],['Your voice',['whistle a part','sing a cello line','harmonize the lead']],['Session',['undo','redo','start over','export','light mode']]]
  show('Things to say','<p>Type or speak any of these in your own words. Choose one to put it in the box.</p><dl class=keys></dl>')
  $('content').querySelector('dl').append(...rows.map(([name,list])=>el('div',{},el('dt',{textContent:name}),el('dd',{},...list.map(text=>el('button',{type:'button',textContent:text,onclick(){$('modal').close();$('text').value=text;$('text').focus()}}))))))
 }

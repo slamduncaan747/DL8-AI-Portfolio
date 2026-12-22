@@ -102,8 +102,8 @@ export const DEMOS: Demo[] = [
     action: "Make a song",
     tech: "JavaScript, Web Audio, Claude, GPT and Gemini APIs",
     loop: "orbit",
-    color: "#e8e8e6",
-    ink: "black",
+    color: "#0a0b0d",
+    ink: "white",
     focus: 0.5,
     tabs: [
       { id: "studio", label: "Studio", href: "/orbit" },

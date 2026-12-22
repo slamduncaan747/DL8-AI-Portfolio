@@ -62,7 +62,7 @@ function stageOf(w,h,now){
  }
  const song=full?{x:w/2,y:h/2,R:Math.min(w/2,h/2)-54}:small?{x:w/2,y:(sys.under+sys.dock)/2,R:Math.max(70,Math.min(w/2-34,(sys.dock-sys.under)/2-26))}:
  {x:sys.side+(w-sys.side)/2+4,y:h/2+12,R:Math.min((w-sys.side)/2-52,h/2-64)}
- const first=small?{x:w*1.0,y:sys.over-10-Math.min(w*.62,400)*.94,R:Math.min(w*.62,400)}:{x:Math.max(w*.77,sys.side+Math.min(w*.40,h*.72)*.98+14),y:h*.49,R:Math.min(w*.40,h*.72)}
+ const first=small?{x:w*1.0,y:sys.over-10-Math.min(w*.62,400)*.94,R:Math.min(w*.62,400)}:{x:Math.max(w*.77,sys.side+Math.min(w*.40,h*.72)*1.08+18),y:h*.49,R:Math.min(w*.40,h*.72)}
  return {song,first}
 }
 function drawSystem(w,h,n,step,pulse,now){
@@ -70,28 +70,35 @@ function drawSystem(w,h,n,step,pulse,now){
  const {song,first}=stageOf(w,h,now),lap=lapOf(n,step),{L,from}=lap,full=['projecting','filming'].some(x=>document.body.classList.contains(x))
  const glide=(a,b,ms)=>calm?b:a+(b-a)*(1-Math.exp(-dt/ms))
  sys.near=sys.near==null?(k?1:0):glide(sys.near,k?1:0,380);if(Math.abs((k?1:0)-sys.near)<.001)sys.near=k?1:0
- sys.night=glide(sys.night||0,full?1:0,260);sys.mx=glide(sys.mx,sys.tx,320);sys.my=glide(sys.my,sys.ty,320)
+ const dark=full||!document.documentElement?.classList?.contains('light');sys.night=sys.night==null?+dark:glide(sys.night,dark?1:0,260);sys.mx=glide(sys.mx,sys.tx,320);sys.my=glide(sys.my,sys.ty,320)
  const u=sys.near*sys.near*(3-2*sys.near),mix2=(a,b)=>a+(b-a)*u
  // New bands open up between the old ones instead of jumping.
  sys.widths=(sys.widths||[]).slice(0,k);for(let i=0;i<k;i++)sys.widths[i]=glide(sys.widths[i]??(k===1||calm?1:.02),1,220)
  const settled=sys.widths.every(x=>x>.995)
- if(disc===undefined)try{disc=typeof makeDisc==='function'?makeDisc():null}catch{disc=null}
+ if(disc===undefined)try{disc=typeof makeDisc==='function'?makeDisc():null}catch(e){disc=null;console.warn('Drawing the flat disc: '+e.message)}
  // With no song yet the disc carries a finished one, so its surface is never blank.
  sys.sample??=typeof blueHour==='object'?compileMusic(empty(),blueHour):n
  const mark=[revision,k,lap.page,[...solos].join(),settled||sys.widths.map(x=>x.toFixed(2)).join()].join('|')
  if(disc&&mark!==sys.mark){sys.mark=mark;disc.press(k?pressing(n,lap,sys.widths):pressing(sys.sample,lapOf(sys.sample,0),sys.sample.sounds.map(()=>1)))}
+ // A part that has just been pressed in glows, and so does one that is pointed at.
+ if(k>(sys.count||0)&&k>1&&sys.count)sys.lit={i:k-1,t:1};sys.count=k
+ if(sys.lit&&(sys.lit.t*=Math.exp(-dt/650))<.02)sys.lit=null
+ const point=sys.point>=0&&sys.point<k?sys.point:-1;sys.hold=glide(sys.hold||0,point>=0?1:0,130);if(point>=0)sys.held=point
+ const chosen=sys.hold>.02&&sys.held<k?sys.held:sys.lit?.i??-1,all=sys.widths.reduce((a,b)=>a+b,0)||1,start=sys.widths.slice(0,Math.max(0,chosen)).reduce((a,b)=>a+b,0)/all
+ const band=chosen<0?[0,0]:[start,start+sys.widths[chosen]/all]
+ sys.born??=now;const rise=calm?1:1-Math.pow(1-clamp((now-sys.born)/1700,0,1),4)
  const beat=Math.floor(step/4);if(playing&&!calm&&beat!==sys.beat&&n.sounds.some(v=>v.mode==='kick'&&!v.muted&&rawScore(n,v).some(e=>Math.floor(e.t/4)===beat%Math.max(1,span(n)/4))))sys.wave=1
  sys.beat=beat;sys.wave=(sys.wave||0)*Math.exp(-dt/300)
  const busy=document.body.classList.contains('composing');sys.t=(sys.t||8)+(calm?0:dt*.001*(busy?7:1))
  const head=k?(step-from)/L:(.12+sys.t*.012+sys.mx*.05)%1
- const o={x:mix2(first.x,song.x),y:mix2(first.y,song.y),R:Math.exp(mix2(Math.log(first.R),Math.log(song.R))),tilt:mix2(.86,0),roll:mix2(-.34,0),spin:mix2(sys.t*.03,0),head,play:k&&playing?1:0,near:u,night:sys.night,pulse:k?pulse:0,wave:sys.wave<.02?0:sys.wave,turn:L,t:sys.t,mx:sys.mx,my:sys.my,lines:w<=900?46:84}
+ const o={x:mix2(first.x,song.x),y:mix2(first.y,song.y),R:Math.exp(mix2(Math.log(first.R),Math.log(song.R))),tilt:mix2(.86+.34*(1-rise),0),roll:mix2(-.34-.5*(1-rise),0),gain:.12+.88*rise,band,focus:chosen<0?0:sys.hold>.02?sys.hold:0,flash:sys.lit&&sys.hold<=.02?sys.lit.t:0,spin:mix2(sys.t*.03,0),head,play:k&&playing?1:0,near:u,night:sys.night,pulse:k?pulse:0,wave:sys.wave<.02?0:sys.wave,turn:L,t:sys.t,mx:sys.mx,my:sys.my,lines:w<=900?46:84}
  g.globalAlpha=1;g.globalCompositeOperation='source-over'
  if(disc)try{disc.draw(g,w,h,o,late)}catch{disc=null}
  const ink=sys.night>.5?'#f2f2ef':'#0c0d0f',{x:cx,y:cy,R}=o
  if(!disc){
- g.fillStyle=full?'#060607':'#eeeeec';g.fillRect(0,0,w,h);g.fillStyle='#0c0d0f';circle(cx,cy,R);g.fill()
+ g.fillStyle=sys.night>.5?'#08090a':'#eeeeec';g.fillRect(0,0,w,h);g.fillStyle='#0c0d0f';circle(cx,cy,R);g.fill()
  if(k)n.sounds.forEach((v,i)=>{const lane=laneOf(n,v),size=(DISC_OUT-DISC_IN)/k;g.strokeStyle=trackColor(i);g.lineWidth=2;for(const [t,m,d] of lane.rows){if(t<from||t>=from+L)continue;const r=R*(DISC_IN+size*(i+.15+.7*clamp((m-lane.lo)/(lane.hi-lane.lo),0,1))),a=-Math.PI/2+TAU*(t-from)/L;g.beginPath();g.arc(cx,cy,r,a,a+Math.max(.012,TAU*d/L*.93));g.stroke()}})
- g.fillStyle=full?'#060607':'#eeeeec';circle(cx,cy,R*.128);g.fill()
+ g.fillStyle=sys.night>.5?'#08090a':'#eeeeec';circle(cx,cy,R*.128);g.fill()
  }
  const seen=clamp((sys.near-.8)/.2,0,1)
  if(!k||!seen)return

@@ -22,6 +22,14 @@ function setLook(value){
 }
 try{setLook(localStorage.getItem('orbit2.visual')||look)}catch{}
 $('look').onchange=e=>setLook(e.target.value)
+function setTheme(value){
+ const light=value==='light',root=document.documentElement
+ root?.classList?.toggle('light',light);$('theme').value=light?'light':'dark'
+ document.querySelector?.('meta[name=theme-color]')?.setAttribute('content',light?'#eeeeec':'#08090a')
+ try{localStorage.setItem('orbit2.theme',light?'light':'dark')}catch{}
+}
+try{setTheme(localStorage.getItem('orbit2.theme')||'dark')}catch{}
+$('theme').onchange=e=>setTheme(e.target.value)
 function landscape(w,h,dim,t,step,pulse,bloom){
  const eclipse=look==='eclipse',aurora=look==='aurora'
  const colors=eclipse?['#130916','#21101d','#080512']:aurora?['#031820','#112149','#090924']:['#080723','#280d45','#100727']

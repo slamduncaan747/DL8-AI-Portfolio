@@ -29,11 +29,11 @@ export function OrbitLoop() {
         <source src="/loops/orbit.av1.mp4" type='video/mp4; codecs="av01.0.12M.08"' />
         <source src="/loops/orbit.mp4" type="video/mp4" />
       </video>
-      <ul className="border-t border-black/25">
+      <ul className="border-t border-white/25">
         {WAYS.map((w) => (
-          <li key={w.title} className="border-b border-black/25 py-6">
+          <li key={w.title} className="border-b border-white/25 py-6">
             <h3>{w.title}</h3>
-            <p className="mt-2 text-black/75">{w.detail}</p>
+            <p className="mt-2 text-white/80">{w.detail}</p>
           </li>
         ))}
       </ul>

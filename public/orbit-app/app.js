@@ -184,6 +184,7 @@ async function dispatch(raw,source='text'){
  if(a==='stop listening')return control('voice.stop',endListening)
  if(/^undo/.test(a))return control('history.undo',undo)
  if(a==='redo')return control('history.redo',()=>jump(past.length+1))
+ if(/^(?:switch to |use |go )?(?:dark|light) (?:mode|theme)$/.test(a)){const to=/light/.test(a)?'light':'dark';return control('theme.set',()=>setTheme(to),{to})}
  if(/^((?:switch|change|set) (?:the )?(?:visuals?|graphics|preset) to |visuals? |graphics )(system|warp|orbit|aurora|eclipse|ripple)$/.test(a)){
  let preset=a.split(' ').at(-1);return control('visual.set',()=>setLook(preset),{preset})}
  if(/^(start over|reset|clear everything|new song)$/.test(a))return control('session.reset',()=>$('clear').click())
