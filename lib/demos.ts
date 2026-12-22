@@ -31,6 +31,9 @@ export interface Demo {
   links: Array<{ label: string; href: string }>;
 }
 
+/** the address of a file in public/loops; FOOTAGE is set in next.config.ts and changes when any clip does */
+export const footage = (file: string) => `/loops/${file}?v=${process.env.FOOTAGE}`;
+
 /**
  * The demos, in the order they stand on the wall. The first one starts open.
  * To add one, see "Add a demo" in the README.

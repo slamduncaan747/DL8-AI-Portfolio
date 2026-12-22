@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import type { Demo } from "@/lib/demos";
+import { footage, type Demo } from "@/lib/demos";
 
 interface StageProps {
   demo: Demo;
@@ -47,7 +47,7 @@ export function Stage({ demo: d, src, title, allow, bar, tint, frameRef }: Stage
             style={{ background: d.color } as CSSProperties}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a small still that is already in the cache from the wall */}
-            <img src={`/loops/${d.loop}.webp`} alt="" className="h-full w-full object-cover" style={{ objectPosition: `50% ${(d.focusY ?? 0.5) * 100}%` }} />
+            <img src={footage(`${d.loop}.webp`)} alt="" className="h-full w-full object-cover" style={{ objectPosition: `50% ${(d.focusY ?? 0.5) * 100}%` }} />
             <p role="status" className="absolute inset-x-0 bottom-0 px-6 pb-6 pt-24 text-[19px] font-[600]" style={{ background: `linear-gradient(to top, ${d.color}, transparent)` }}>
               {loaded ? "" : `Loading ${d.name}`}
             </p>

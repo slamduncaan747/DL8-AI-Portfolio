@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { preconnect, preload } from "react-dom";
 import { Arrow } from "@/components/Mark";
-import { DEMOS, demoOrigin, type Demo } from "@/lib/demos";
+import { DEMOS, demoOrigin, footage, type Demo } from "@/lib/demos";
 
 const INK = { white: "#ffffff", black: "#121212" };
 /** below this width the strips lie down and stack (the same number is in globals.css) */
@@ -28,7 +28,7 @@ export function Wall() {
   const wall = useRef<HTMLDivElement>(null);
   const touch = useRef(false);
 
-  preload(`/loops/${DEMOS[0].loop}.webp`, { as: "image", fetchPriority: "high" });
+  preload(footage(`${DEMOS[0].loop}.webp`), { as: "image", fetchPriority: "high" });
   // get a head start on the demo that is being looked at
   useEffect(() => {
     const at = demoOrigin(DEMOS[open].slug);
@@ -158,11 +158,10 @@ function Loop({ demo: d, className, play }: { demo: Demo; className?: string; pl
       el.pause();
     };
   }, [play, ready]);
-  const src = `/loops/${d.loop}`;
   return (
-    <video ref={video} className={className} poster={`${src}.webp`} muted loop playsInline preload="none" width={1600} height={1600} aria-hidden="true" tabIndex={-1}>
-      <source src={`${src}.av1.mp4`} type='video/mp4; codecs="av01.0.12M.08"' />
-      <source src={`${src}.mp4`} type="video/mp4" />
+    <video ref={video} className={className} poster={footage(`${d.loop}.webp`)} muted loop playsInline preload="none" width={1600} height={1600} aria-hidden="true" tabIndex={-1}>
+      <source src={footage(`${d.loop}.av1.mp4`)} type='video/mp4; codecs="av01.0.12M.08"' />
+      <source src={footage(`${d.loop}.mp4`)} type="video/mp4" />
     </video>
   );
 }

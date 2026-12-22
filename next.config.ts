@@ -1,6 +1,13 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
+// a fingerprint of the footage, added to its addresses so that a new clip never waits for an old saved copy to expire
+const footage = createHash("sha256");
+for (const file of readdirSync("public/loops").sort()) footage.update(file).update(readFileSync(`public/loops/${file}`));
+
 const nextConfig: NextConfig = {
+  env: { FOOTAGE: footage.digest("hex").slice(0, 8) },
   async headers() {
     // Files in public/ are checked with the server on every visit unless told otherwise. These rarely change:
     // use the saved copy for a day, and after that show it while a new one loads.
