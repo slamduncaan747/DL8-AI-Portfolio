@@ -2,7 +2,7 @@ const cv=$('sky'),g=cv.getContext('2d'),project=$('projector'),reduced=matchMedi
 let shownScore=null,last=0,stamp=-1,lanes=[],idle=0
 function mode(on){
  document.body.classList.toggle('projecting',on)
- project.textContent=on?'Exit ✕':'Projector'
+ project.textContent='Exit ✕'
  if(on)document.documentElement.requestFullscreen?.().catch(()=>{})
  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 }
@@ -11,13 +11,13 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('projecting'))mode(false)})
 document.addEventListener('pointermove',()=>{document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>document.body.classList.add('idle'),2500)})
 const stars=Array.from({length:740},(_,i)=>[i*2.39996,Math.abs(Math.sin(i*32.648)*6789)%1,i%5])
-const palette=['#ffcd81','#73fff5','#ff8ea7','#b5a3ff','#fff184','#79baff','#fb94fa','#fdbd93']
+const palette=['#ff5a36','#ffb000','#2fd07a','#12b5e5','#5b6cff','#b44dff','#ff4f9a','#9fcf1f']
 const circle=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU)}
 let look='system'
 function setLook(value){
  const id=value.toLowerCase()
  if(!['system','warp','orbit','aurora','eclipse','ripple'].includes(id))return
- look=id;$('look').value=id[0].toUpperCase()+id.slice(1)
+ look=id;document.body?.classList?.toggle('dark',id!=='system');$('look').value=id[0].toUpperCase()+id.slice(1)
  try{localStorage.setItem('orbit2.visual',id)}catch{}
 }
 try{setLook(localStorage.getItem('orbit2.visual')||look)}catch{}

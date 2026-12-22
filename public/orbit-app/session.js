@@ -101,9 +101,8 @@ async function recordFilm(button){
  const last=await songStore('get')
  if(!last?.song?.sounds?.length||s.sounds.length)return
  const b=$('resume');check(last.song)
- b.textContent='Continue · '+(last.song.title||desc(last.song)).slice(0,36);b.hidden=false
+ b.textContent='Continue '+(last.song.title||desc(last.song)).slice(0,36);b.hidden=false
  b.onclick=()=>{try{mem.clear();commit(clone(last.song),last.song.title||'Last session')}catch{say('The last session could not be opened.')}}
  }catch{}
 })()
-for(const b of document.querySelectorAll('[data-idea]'))b.onclick=()=>dispatch(b.textContent)
 onSong()

@@ -230,6 +230,35 @@ function readMelody(samples,rate){
  pitchReader(rate,tracker.push)(samples)
  return tracker
 }
+// Tidy a take the way a careful editor would: absorb slides, drop stray blips, rejoin notes that
+// broke up, bring back octave jumps and even out the loudness. Works on a copy.
+function cleanTake(notes,unit=.13){
+ const out=notes.map(n=>({...n})),did={slides:0,strays:0,joined:0,octaves:0},size=n=>n.end-n.start
+ if(out.length<2)return {notes:out,did}
+ const usual=out.map(n=>n.peak).sort((a,b)=>a-b)[out.length>>1]||.01,brief=Math.min(.09,unit*.7)
+ for(let i=out.length;i--&&out.length>1;){
+ const n=out[i];if(size(n)>=brief)continue
+ const near=[out[i+1],out[i-1]].filter(q=>q&&Math.max(q.start-n.end,n.start-q.end)<.04&&Math.abs(q.midi-n.midi)<=2&&size(q)>size(n))
+ const to=near.sort((a,b)=>Math.abs(a.midi-n.midi)-Math.abs(b.midi-n.midi))[0]
+ if(to){to.start=Math.min(to.start,n.start);to.end=Math.max(to.end,n.end);out.splice(i,1);did[to.midi===n.midi?'joined':'slides']++}
+ else if(size(n)<.055||n.peak<usual*.5){out.splice(i,1);did.strays++}
+ }
+ for(let i=out.length-1;i>0;i--){
+ const a=out[i-1],b=out[i],gap=b.start-a.end
+ if(a.midi!==b.midi||!(gap<(a.whistle?.012:.02)||gap<.07&&Math.min(size(a),size(b))<.12))continue
+ a.end=Math.max(a.end,b.end);a.peak=Math.max(a.peak,b.peak);out.splice(i,1);did.joined++
+ }
+ for(let i=1;i<out.length-1;i++){
+ const [a,n,b]=[out[i-1].midi,out[i].midi,out[i+1].midi]
+ if(Math.abs(a-b)>7||Math.min(Math.abs(n-a),Math.abs(n-b))<10||n>a!==n>b)continue
+ const home=n+12*Math.round(((a+b)/2-n)/12)
+ if(Math.abs(home-a)<=7&&Math.abs(home-b)<=7){out[i].midi=home;did.octaves++}
+ }
+ for(const n of out)n.peak=usual*Math.sqrt(n.peak/usual)
+ return {notes:out,did}
+}
+// Which captured note each written row came from, so the editor can show what will be heard.
+const rowNote=new WeakMap()
 function keyPitch(m,key){
  const root=chord(key).root,steps=/m(?!aj)/.test(key)?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11]
  return [m,m-1,m+1].find(x=>steps.includes((x-root+120)%12))??m
@@ -250,11 +279,11 @@ function shapeMelody(notes,n,phase=0,{timing=.32,octave=0,inKey=false}={}){
  let duration=Math.min(gap*.989,Math.max(.14,(e.end-e.start)/unit))
  if(duration<=0)continue
  const velocity=clamp(.36+.58*Math.sqrt(e.peak/peak),.35,.98)
- const pitch=clamp((inKey===true?keyPitch(e.midi,n.key):e.midi)+octave*12,24,108)
+ const pitch=clamp((inKey===true&&!e.fixed?keyPitch(e.midi,n.key):e.midi)+octave*12,24,108)
  let t=((pos%N)+N)%N
  while(duration>.01){
  const d=Math.min(duration,N-t,64)
- if(d>.01)out.push([+t.toFixed(5),pitch,+d.toFixed(5),+velocity.toFixed(3)])
+ if(d>.01){const row=[+t.toFixed(5),pitch,+d.toFixed(5),+velocity.toFixed(3)];rowNote.set(row,e);out.push(row)}
  t=(t+d)%N;duration-=d
  }
  }

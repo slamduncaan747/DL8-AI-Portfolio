@@ -41,7 +41,7 @@ export default function Home() {
             <OttoRiver />
           </div>
         </Band>
-        <Band slug="orbit" title="Building songs by text and voice" intro="Describe a sound and Orbit starts an instrument. Each request after that adds a part or changes one, and the picture shows every note as it plays.">
+        <Band slug="orbit" title="Building songs by text and voice" intro="Describe a sound and Orbit starts an instrument. Each request after that adds a part or changes one, and the disc shows every note as it plays.">
           <OrbitLoop />
         </Band>
         <Band slug="skiddle" title="Learning to race on the game’s own physics" intro="The rival trains on the code that runs the game, so nothing is lost between training and play. It finishes first against 20 scripted skiers on seven of the nine tracks.">

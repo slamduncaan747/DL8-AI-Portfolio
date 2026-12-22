@@ -100,10 +100,10 @@ export const DEMOS: Demo[] = [
     stack: ["Orbit"],
     line: "A music studio you control by typing, speaking, singing or whistling.",
     action: "Make a song",
-    tech: "JavaScript, Web Audio, Claude API",
+    tech: "JavaScript, Web Audio, Claude, GPT and Gemini APIs",
     loop: "orbit",
-    color: "#0d0815",
-    ink: "white",
+    color: "#e8e8e6",
+    ink: "black",
     focus: 0.5,
     tabs: [
       { id: "studio", label: "Studio", href: "/orbit" },

@@ -6,11 +6,18 @@ const $=id=>document.getElementById(id),say=t=>{
 }
 let s=empty(),audio,src,origin=0,playing=false,rec=null,listen=null,thinking=false,pending=false,model=null,modelName='',conversation=[],handsFree=false,retries=0,past=[],future=[],revision=0,mem=new Map(),journal=[]
 const loopSeconds=()=>span(s)*15/s.bpm
-function show(title,html){$('heading').textContent=title;$('content').innerHTML=html;$('modal').showModal()}
+function show(title,html,kind=''){$('heading').textContent=title;$('content').innerHTML=html;if($('modal').dataset)$('modal').dataset.kind=kind;$('modal').showModal()}
+// A question in Orbit's own window. Resolves true only when the person agrees.
+const ask=(title,text,yes)=>new Promise(done=>{
+ show(title,'<p id=askText></p><div class=row><button id=askYes class=main></button><button id=askNo>Not now</button></div>')
+ $('askText').textContent=text;$('askYes').textContent=yes
+ $('askYes').onclick=()=>{done(true);$('modal').close()};$('askNo').onclick=()=>$('modal').close()
+ $('modal').addEventListener('close',()=>done(false),{once:true})
+})
 $('closeModal').onclick=()=>$('modal').close()
 function unlock(){audio??=new AudioContext();audio.resume()}
 function mix(n){return master(n)}
-let held=0,wish=''
+let held=0,wish='',asked=''
 const same=(a,b)=>JSON.stringify(cleanJSON(a))===JSON.stringify(cleanJSON(b))
 function play(on=true,resume=0){
  if(on&&s.sounds.length)unlock()
@@ -63,7 +70,7 @@ function commit(n,raw,remember=true,start=remember){
  let active=s.sounds.length>0;document.body.classList.toggle('music',active)
  refreshSamples(n);$('actions').hidden=!active&&!past.length;$('play').disabled=!active;$('undo').disabled=!past.length
  $('title').textContent=active?(n.title||raw).slice(0,54):'What do you hear?'
- $('status').textContent=active?desc(n):'Describe a sound, a place or a feeling. Build it one instrument at a time.'
+ $('status').textContent=active?desc(n):'Describe it, whistle it, or start from one of these.'
  let response=n.ch.length?n.key+' · '+n.bpm+' BPM · '+n.ch.length+' bars':'Ready for a new idea.'
  if(typeof onSong==='function')onSong()
  say(response);if(!remember)return;journal.unshift([raw,desc(n)+'   '+response]);journal=journal.slice(0,60)
@@ -128,12 +135,13 @@ function editReason(e){
  const m=String(e?.message||'')
  if(e instanceof SyntaxError||/unreadable|incomplete|did not return an edit/i.test(m))return 'Incomplete or unreadable score. Try a shorter passage.'
  if(e?.question)return m
+ if(/Orbit Plan|allowance|your plan|last payment|still running/i.test(m))return m
  if(e?.instrument)return 'No sound called “'+e.instrument.slice(0,40)+'”. Try another instrument.'
  const service=!!e?.provider
  if(service&&/length|too long/i.test(m))return 'This song is too large for one request. Try a shorter edit.'
- if(service&&/quota|rate limit|429/i.test(m))return 'Provider rate limit. Check quota in Models.'
- if(service&&/key|billing|access|401|403/i.test(m))return 'Model access failed. Check your key and billing in Models.'
- if(service)return 'Composer unavailable. Check the connection in Models.'
+ if(service&&/quota|rate limit|429/i.test(m))return 'Provider rate limit. Check your quota with the provider.'
+ if(service&&/key|billing|access|401|403/i.test(m))return 'Model access failed. Check your key and billing in Connect AI.'
+ if(service)return 'Composer unavailable. Check the connection in Connect AI.'
  if(/chord|Dm7/i.test(m))return 'Invalid harmony. Try one chord per bar.'
  if(/\b(?:action|instrument|mode|sound)s?\b/i.test(m))return 'That change didn’t fit this song. Name the part and how it should change.'
  if(/note|beat|number|range|section/i.test(m))return 'Score outside musical limits. Try fewer bars or notes.'
@@ -162,7 +170,7 @@ async function dispatch(raw,source='text'){
  rec.listen=false;finishLead(rec);if(/^(?:done|finish|finished|that'?s it|keep it)$/i.test(raw))return
  }
  if(!raw||rec)return
- if(/sk-ant-|AIza[\w-]{16,}/i.test(raw))return say('Use Models to enter your key. This message was discarded.')
+ if(/\bsk-[\w-]{16,}|sk-ant-|AIza[\w-]{16,}/i.test(raw))return say('Use Connect AI to enter your key. This message was discarded.')
  unlock()
  const a=raw.toLowerCase().replace(/[.!?]+$/,''),prompt={t:elapsed(),event:source+'.prompt',transcript:raw}
  function control(action,fn,params={}){emitEvent({...prompt,intent:{action,...params}});return fn()}
@@ -223,7 +231,7 @@ async function dispatch(raw,source='text'){
  }else if(!model&&NEXT.test(a)){
  n=nextPart(s);answer='Added '+n.focus;events=[{...prompt,intent:{action:'track.add',inst:instId(n.focus)}}]
  }else if(model&&!parseScene(s,raw,previous)){
- usingModel=true;thinking=true;say('Composing with '+modelName+'…');document.body.classList.add?.('composing')
+ usingModel=true;thinking=true;asked=raw;say('Composing with '+modelName+'…');document.body.classList.add?.('composing')
  let previewed=false
  const valid=()=>stamp===revision&&job===generation&&!rec
  try{
@@ -249,12 +257,12 @@ async function dispatch(raw,source='text'){
  const intent=events[0].intent
  answer=({brassy:'Brighter attack',natural:'Natural phrasing',warm:'Warmer tone'}[intent.tone])+' · '+intent.targets.map(j=>n.sounds[j].name).join(', ')
  }
- if(changed){commit(n,answer);eventsCommitted=true;conversation.push({request:raw,result:answer});if(recovered)say('Applied locally · '+recovered);else if(!model&&!context&&!a.match(pattern)&&raw.split(/\s+/).length>3&&!past.at(-1)?.sounds.length&&events[0]?.intent.action==='score.patch')say('A simple start. Connect Claude in Models to have ideas like this composed for real.')
+ if(changed){commit(n,answer);eventsCommitted=true;conversation.push({request:raw,result:answer});if(recovered)say('Applied locally · '+recovered);else if(!model&&!context&&!a.match(pattern)&&raw.split(/\s+/).length>3&&!past.at(-1)?.sounds.length&&events[0]?.intent.action==='score.patch')say('A simple start. Connect Claude in Connect AI to have ideas like this composed for real.')
  else if(usingModel&&answer!==raw&&!reviewFailed)say(answer+(s.sounds.length===1?' · Say “next” for another instrument.':''))
  else if(reviewFailed)say("First draft applied. The review was unavailable.")}
  for(let e of events)emitEvent({t:prompt.t,...e,status:changed?'applied':e.intent.action.endsWith('_instrument')?'confirmed':'unchanged'})
  if(!changed&&events.at(-1)?.intent.action==='track.expression')say('Already at that setting · '+answer)
- else if(!changed&&!model&&!/^[[{]/.test(raw)&&!events.at(-1).intent.action.endsWith('_instrument')){if(events.at(-1).intent.action!=='score.patch'||a.match(pattern))say('Already set that way.');else if(!needModel(raw))say('For free-form ideas, select a composer in Models.')}
+ else if(!changed&&!model&&!/^[[{]/.test(raw)&&!events.at(-1).intent.action.endsWith('_instrument')){if(events.at(-1).intent.action!=='score.patch'||a.match(pattern))say('Already set that way.');else if(!needModel(raw))say('For free-form ideas, open Connect AI.')}
  else if(!changed)say(events.at(-1).intent.action.endsWith('_instrument')?'Confirmed · '+s.focus:'No musical change yet. Try another description or choose an AI model.')
  }catch(e){if(job!==generation)return;const reason=usingModel?editReason(e):e instanceof SyntaxError?'Invalid JSON. Check quotes and commas.':String(e.message).slice(0,160)
  emitEvent({...prompt,status:'rejected',reason});say(reason);if(!model&&/^Give me a sound/.test(reason))needModel(raw)}finally{
@@ -268,11 +276,11 @@ async function dispatch(raw,source='text'){
 $('balance').onclick=()=>dispatch('balance the mix')
 $('hum').onclick=()=>record(true);$('vocal').onclick=()=>record(false)
 $('project').onclick=()=>{
- show('Session','<p>Save the song and any recordings before closing this page.</p><button id=save>Save song</button><button id=importTune>Import sung melody</button><input type=file id=tuneFile hidden accept="audio/*"><button id=codeStudio>JSON studio</button><button id=open>Open song</button><button id=credits>Sound credits</button><input hidden id=file type=file accept=".json">')
+ show('Open or save','<p>Orbit remembers your last song in this browser. Save a file to keep it, or to include recorded vocals.</p><button id=save>Save song</button><button id=importTune>Import sung melody</button><input type=file id=tuneFile hidden accept="audio/*">'+(typeof location!=='undefined'&&location.hostname==='127.0.0.1'?'':'')+'<button id=codeStudio>Score editor (JSON)</button><button id=open>Open song</button><button id=credits>Sound credits</button><input hidden id=file type=file accept=".json">')
  $('importTune').onclick=()=>$('tuneFile').click()
  $('tuneFile').onchange=e=>{const file=e.target.files[0];if(!file)return;$('modal').close();singLead('',file)}
  $('codeStudio').onclick=jsonStudio
- if($('sourceZip'))$('sourceZip').onclick=async()=>{
+ if($('sourceZip'))if($('sourceZip'))$('sourceZip').onclick=async()=>{
  try{
  const r=await fetch('/api/source')
  if(!r.ok)throw Error()
@@ -289,7 +297,7 @@ $('project').onclick=()=>{
  let src=Float32Array.from(v.audio),rate=n.sampleRate??32000
  if(rate!==32000&&rate!==48000)throw Error()
  v.audio=rate===SR?src:Float32Array.from({length:Math.round(src.length*SR/rate)},(_,i)=>{let p=i*rate/SR,j=Math.floor(p);return src[j]+((src[j+1]??src[j])-src[j])*(p-j)})
- };check(n);mem.clear();conversation=[];commit(n,'Restored session');$('modal').close()}catch{alert('Choose a song saved in this version of Orbit.')}}
+ };check(n);mem.clear();conversation=[];commit(n,'Restored session');$('modal').close()}catch{show('That file didn’t open','<p>Choose a song saved from Orbit. It ends in .json.</p>')}}
 }
 $('exportBtn').onclick=async()=>{
  let backup=false
@@ -369,5 +377,5 @@ $('tryBlue').onclick=()=>{
  conversation=[]
  n.title='Blue Hour';commit(n,'Blue Hour · Opening and answer')
  emitEvent({event:'demo.prompt',intent:{action:'compose.score',score:blueHour}})
- say(model?'Try “Keep the hook, but make the second half more restless.”':'Open Models for free-form revisions, or try “reverse Beacon”.')
+ say(model?'Try “Keep the hook, but make the second half more restless.”':'Playing Blue Hour. Try “make the bass quieter”, “add a flute”, or whistle along.')
 }

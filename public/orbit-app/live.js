@@ -296,7 +296,15 @@ function makeLive(ctx,offline=false){
  function spectrum(bins){analyser.getByteFrequencyData(bins);return bins}
  function tapStream(){const out=ctx.createMediaStreamDestination();analyser.connect(out);return {stream:out.stream,close(){analyser.disconnect(out)}}}
  function duck(level){out.gain.setTargetAtTime?.(level,ctx.currentTime,.12)}
- return {queue,stop,read,pump,retrim,spectrum,tapStream,duck,output:analyser}
+ // One note on its own, over whatever is playing. A new one replaces the last.
+ let tapped=null
+ function tap(part,n,midi,velocity=.8,seconds=.5){
+ const now=ctx.currentTime+.004,v=part.timbre?{...part,name:part.timbre,echo:0}:part
+ if(tapped)retire(tapped,now)
+ tapped={v,bus:channel(v,n),active:new Set()}
+ sound(tapped,{t:0,m:midi,g:velocity,d:seconds*n.bpm/15},now,seconds)
+ }
+ return {tap,queue,stop,read,pump,retrim,spectrum,tapStream,duck,output:analyser}
 }
 
 async function liveBounce(n){

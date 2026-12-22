@@ -25,7 +25,7 @@ export default function OrbitWriteUp() {
 
         <Sec title="The picture is the song">
           <p>
-            Each part of the song is a ring, and every point on it is a note, so you can see what you are hearing. You change it by typing or speaking. A mood starts one instrument, and each request after that adds one or changes what is there, without touching the tempo, chords or other parts.
+            The song is pressed into a disc. Each instrument is a band of grooves and every mark is a note, so you can see what you are hearing. You change it by typing or speaking. A mood or one of the suggested openings starts one instrument, and each request after that adds one or changes what is there, without touching the tempo, chords or other parts.
           </p>
         </Sec>
 
@@ -37,7 +37,7 @@ export default function OrbitWriteUp() {
 
         <Sec title="Two ways to ask">
           <p>
-            Plain requests such as a style, a tempo or &ldquo;add a bass&rdquo; are read by a parser in the page, so they work at once and cost nothing. For anything looser, connect Claude with your own API key. It gets the song in a compact notation and a composing guide, and answers with an actual score: motifs, dynamics and the notes.
+            Plain requests such as a style, a tempo or &ldquo;add a bass&rdquo; are read by a parser in the page, so they work at once and cost nothing. For anything looser, connect Claude, GPT or Gemini with your own API key. The model gets the song in a compact notation and a composing guide, and answers with an actual score: motifs, dynamics and the notes.
           </p>
         </Sec>
 
@@ -55,7 +55,7 @@ export default function OrbitWriteUp() {
 
         <Sec title="Your key">
           <p>
-            If you connect Claude here, your key goes with each request through this site&rsquo;s server to Anthropic, and the server doesn&rsquo;t keep it. The page forgets it when you leave unless you tick Remember on this device. Requests are billed to your own account.
+            If you connect a model here, your key goes with each request through this site&rsquo;s server to Anthropic, OpenAI or Google, and the server doesn&rsquo;t keep it. The page forgets it when you leave unless you tick Remember on this device. Requests are billed to your own account.
           </p>
         </Sec>
 
