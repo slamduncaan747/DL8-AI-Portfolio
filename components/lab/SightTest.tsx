@@ -83,12 +83,12 @@ export function SightTest() {
               width={320}
               height={180}
               unoptimized
-              className="absolute inset-0 h-full w-full transition-opacity duration-200"
-              style={{ opacity: i === at ? 1 : 0 }}
+              className="absolute inset-0 h-full w-full"
+              style={{ opacity: i === at ? 1 : 0, imageRendering: "pixelated" }}
             />
           ))}
         </div>
-        <figcaption className="mt-3 text-[16px]">What the arm&rsquo;s left camera sees. It gets 320 by 180 pixels, 40 milliseconds late.</figcaption>
+        <figcaption className="mt-3 text-[16px]">Raw input from the arm&rsquo;s left camera: 320 × 180 pixels, 40 ms late.</figcaption>
       </figure>
 
       <div>

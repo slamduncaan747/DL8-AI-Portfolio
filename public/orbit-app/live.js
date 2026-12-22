@@ -34,7 +34,9 @@ function makeLive(ctx,offline=false){
  compressor.attack.value=.004;compressor.release.value=.16
  analyser.fftSize=1024
  const trimFor=v=>v.muted||!offline&&typeof solos!=='undefined'&&solos.size&&!solos.has(v.name)?0:1
- compressor.connect(analyser).connect(ctx.destination)
+ // The analyser hears the song at full level; only the way out to the speakers is lowered while recording.
+ const out=ctx.createGain()
+ compressor.connect(analyser).connect(out);out.connect(ctx.destination)
  const room=ctx.createConvolver(),impulse=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.55),ctx.sampleRate)
  for(let c=0;c<2;c++){
  let data=impulse.getChannelData(c),seed=31+c
@@ -293,7 +295,8 @@ function makeLive(ctx,offline=false){
  }
  function spectrum(bins){analyser.getByteFrequencyData(bins);return bins}
  function tapStream(){const out=ctx.createMediaStreamDestination();analyser.connect(out);return {stream:out.stream,close(){analyser.disconnect(out)}}}
- return {queue,stop,read,pump,retrim,spectrum,tapStream}
+ function duck(level){out.gain.setTargetAtTime?.(level,ctx.currentTime,.12)}
+ return {queue,stop,read,pump,retrim,spectrum,tapStream,duck,output:analyser}
 }
 
 async function liveBounce(n){

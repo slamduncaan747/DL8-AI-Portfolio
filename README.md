@@ -1,6 +1,6 @@
 # DL8 AI
 
-The site at **[dl8ai.com](https://dl8ai.com)**: a one-person AI lab by Duncan Larzelere, where every project is something you can play with.
+The site at **[dl8ai.com](https://dl8ai.com)**: the portfolio of Duncan Larzelere. Every project on it runs in the browser.
 
 | Demo | What it is | Where it runs | Code |
 |---|---|---|---|
@@ -16,7 +16,7 @@ This repo is only the website. Each project's own code lives in its repo.
 
 | Route | |
 |---|---|
-| `/` | The wall of demos, then five bands: the arm in the dark, a ski race replay, Orbit at work, Otto's betting and a melody made of noise |
+| `/` | The wall of demos, a short introduction, then a section on each project with something to try |
 | `/ping-pong` `/skiddle` `/orbit` `/otto` `/melody-diffuser` | The demos, each under a bar in its own color |
 | `/skiddle/watch` | Skiddle's spectator page: the AI against twelve scripted skiers |
 | `/skiddle/write-up` `/orbit/write-up` `/melody-diffuser/write-up` | How they work |
@@ -37,7 +37,8 @@ Add an entry to `DEMOS` in `lib/demos.ts` and a page at `app/<slug>/page.tsx`. T
   stack: ["My", "Demo"],      // how the name breaks on the wall
   line: "One sentence that says what it does.",
   action: "Try it",
-  loop: "my-demo",            // public/loops/my-demo.mp4, .webm and .webp
+  tech: "PyTorch, TypeScript",
+  loop: "my-demo",            // public/loops/my-demo.av1.mp4, .mp4 and .webp
   color: "#0a7a55",           // its strip, bar and loading screen
   ink: "white",               // text on that color
   focus: 0.5,                 // which part of the footage a narrow strip shows, 0 (left) to 1
@@ -55,9 +56,9 @@ For an app that is deployed somewhere else, the page is one line:
 The footage is a square, silent clip of 7 to 17 seconds that loops cleanly. Only the open strip plays; the others show their first frame, so start the clip on a good one. From a screen recording:
 
 ```bash
-ffmpeg -i take.mov -an -vf "crop=ih:ih,scale=1080:1080,fps=30" -c:v libx264 -crf 25 -pix_fmt yuv420p -movflags +faststart public/loops/my-demo.mp4
-ffmpeg -i public/loops/my-demo.mp4 -c:v libvpx-vp9 -crf 37 -b:v 0 public/loops/my-demo.webm
-ffmpeg -i public/loops/my-demo.mp4 -frames:v 1 -quality 78 public/loops/my-demo.webp
+ffmpeg -i take.mov -an -vf "crop=ih:ih,scale=1800:1800,fps=30" -pix_fmt yuv420p -c:v libsvtav1 -preset 5 -crf 38 -movflags +faststart public/loops/my-demo.av1.mp4
+ffmpeg -i take.mov -an -vf "crop=ih:ih,scale=1080:1080,fps=30" -pix_fmt yuv420p -c:v libx264 -crf 25 -movflags +faststart public/loops/my-demo.mp4
+ffmpeg -i public/loops/my-demo.av1.mp4 -frames:v 1 -quality 82 public/loops/my-demo.webp
 ```
 
 The wall is laid out for four to six strips. Awards, work history and smaller projects are in `lib/about.ts`; keep them in step with `public/resume.pdf`.

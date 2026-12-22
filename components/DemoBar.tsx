@@ -16,7 +16,7 @@ export function DemoBar({ demo: d, active, onTab }: { demo: Demo; active: string
   return (
     <header className={d.ink === "white" ? "on-white-ink" : "on-black-ink"} style={{ background: d.color }}>
       <div className="flex min-h-[var(--bar)] flex-wrap items-stretch sm:h-[var(--bar)] sm:flex-nowrap">
-        <Link href="/" aria-label={`${SITE.name}, all demos`} className="flex h-[var(--bar)] items-center pl-[clamp(16px,1.6vw,28px)] pr-4 hover:opacity-80">
+        <Link href="/" aria-label={`${SITE.name}, all projects`} className="flex h-[var(--bar)] items-center pl-[clamp(16px,1.6vw,28px)] pr-4 hover:opacity-80">
           <Mark />
         </Link>
         <p className="flex h-[var(--bar)] items-center pr-5 font-display text-[21px] font-[760] tracking-[-0.01em] [font-stretch:120%]">{d.name}</p>
@@ -51,7 +51,7 @@ export function DemoBar({ demo: d, active, onTab }: { demo: Demo; active: string
             className="flex items-center gap-2.5 px-4 text-[16px] font-[620] sm:px-5"
             style={{ background: next.color, color: next.ink === "white" ? "#fff" : "#121212" }}
           >
-            <span className="sr-only">Next demo: </span>
+            <span className="sr-only">Next project: </span>
             <span className="max-[430px]:sr-only">{next.name}</span>
             <Arrow size={18} />
           </Link>

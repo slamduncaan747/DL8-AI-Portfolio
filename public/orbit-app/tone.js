@@ -47,7 +47,7 @@ function leadOctave(notes,v){
  const pitches=notes.map(n=>n.midi).sort((a,b)=>a-b),mid=pitches[pitches.length>>1],[lo,hi]=leadRange(v)
  return mid>hi?-Math.ceil((mid-hi)/12):mid<lo?Math.ceil((lo-mid)/12):0
 }
-function chooseLeadSound(sound){leadChoice.sound=sound;leadChoice.tone={};$('takeSound').value=sound;showTone()}
+function chooseLeadSound(sound){leadChoice.sound=sound;leadChoice.tone={};$('takeSound').value=$('quickSound').value=sound;showTone()}
 function showTone(){
  const v=leadVoice(leadChoice.sound,leadChoice.tone)
  for(const [k,[label]] of Object.entries(TONE)){
@@ -57,7 +57,8 @@ function showTone(){
 }
 function initTone(changed){
  $('takeTone').innerHTML=Object.entries(TONE).map(([k,[label,a,b,step]])=>'<label>'+label+'<input type=range id=tone_'+k+' min='+a+' max='+b+' step='+step+'></label>').join('')+'<button id=toneReset>Reset tone</button>'
- listLeadSounds();chooseLeadSound('glow')
+ listLeadSounds();$('quickSound').innerHTML=$('takeSound').innerHTML;chooseLeadSound('glow')
+ $('quickSound').onchange=()=>{$('takeFind').value='';listLeadSounds();chooseLeadSound($('quickSound').value||'glow');changed()}
  let wait
  $('takeSound').onchange=()=>{chooseLeadSound($('takeSound').value||'glow');changed()}
  $('takeFind').oninput=()=>{

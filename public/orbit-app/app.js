@@ -155,7 +155,13 @@ function recoverPhrase(state,a,source,previous){
  if(local.state.sounds.length&&JSON.stringify(cleanJSON(local.state))!==JSON.stringify(cleanJSON(state)))return local
 }
 async function dispatch(raw,source='text'){
- raw=raw.trim();if(!raw||rec)return
+ raw=raw.trim()
+ if(raw&&rec?.quick){
+ // Typing while whistling finishes the part first, unless it was a change of heart.
+ if(/^(?:cancel|stop|never ?mind|discard|forget it)\b/i.test(raw))return abandonLead()
+ rec.listen=false;finishLead(rec);if(/^(?:done|finish|finished|that'?s it|keep it)$/i.test(raw))return
+ }
+ if(!raw||rec)return
  if(/sk-ant-|AIza[\w-]{16,}/i.test(raw))return say('Use Models to enter your key. This message was discarded.')
  unlock()
  const a=raw.toLowerCase().replace(/[.!?]+$/,''),prompt={t:elapsed(),event:source+'.prompt',transcript:raw}
@@ -186,7 +192,9 @@ async function dispatch(raw,source='text'){
  if(source==='voice'&&voiceQueue.length<8){voiceQueue.push(raw);return say('Queued · '+raw)}
  return say('Finishing your last request…')
  }
- if(/^(?:sing it again|retake(?: the)? lead|redo my melody)$/.test(a))return singLead(s.sounds.findLast(v=>v.sung)?.name||'')
+ if(/^(?:sing it again|retake(?: the)? lead|redo my melody)$/.test(a))return singLead(s.sounds.findLast(v=>v.sung)?.name||'',null,null,true)
+ if(/^(?:open |show )?(?:the )?(?:detailed )?(?:recorder|recording panel)$/.test(a))return singLead()
+ if(/^(?:edit|fix|correct) (?:the |my )?(?:take|notes|whistle|recording)$/.test(a)&&lastTake)return editTake()
  const wanted=!/\b(?:don't|dont|not|never|vocals?)\b/.test(a)&&a.match(/^(?:(?:let me|can i|i want to|i'll|i will|i'm going to) )?(?:sing|hum|whistle) (?:me |in )?(?:a |an |the |my |some )?(.+?)(?: (?:part|line|melody|lead|solo))?$/)
  const picked=wanted&&findLeadSound(wanted[1])
  if(picked&&!rec){chooseLeadSound(picked);return control('transcribe.vocal_melody',()=>record(true),{inst:picked})}

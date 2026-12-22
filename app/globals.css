@@ -315,8 +315,8 @@ body {
   position: absolute;
   inset: auto auto 0 0;
   width: var(--open);
-  height: 46%;
-  background: linear-gradient(to top, var(--color) 13%, transparent);
+  height: 30%;
+  background: linear-gradient(to top, var(--color) 22%, transparent);
   opacity: 0;
   transition: opacity 0.4s;
 }

@@ -18,12 +18,12 @@ function cancelTake(){
  if(!rec)return
  if(rec.singing)return abandonLead()
  let {stream,node,source,timer}=rec;clearInterval(timer);node?.disconnect();source?.disconnect();stream?.getTracks().forEach(t=>t.stop());rec=null;if(!src&&!live?.read())playing=false
- $('hum').textContent='Sing or whistle';$('vocal').textContent='Record vocals'
+ $('hum').textContent='Whistle or sing';$('vocal').textContent='Record vocals'
  for(let id of ['hum','vocal'])$(id).classList.remove('hot')
  say('Recording canceled')
 }
 async function record(lead){
- if(lead)return singLead()
+ if(lead)return rec?.quick?finishLead(rec):singLead('',null,null,true)
  if(rec)return cancelTake()
  const resumeListening=handsFree
  if(!s.ch.length){s=clone(s);fit(s,4)}

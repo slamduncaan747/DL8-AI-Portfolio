@@ -100,7 +100,7 @@ export function Wall() {
           }
         >
           <span className="pane">
-            <Loop demo={d} className="film" play={i === open} eager={i === 0} />
+            <Loop demo={d} className="film" play={i === open} />
             <span className="wash" />
             <span className="floor" />
             {/* the name is set twice, narrow and wide; opening a strip fades one into the other as it stretches */}
@@ -133,13 +133,20 @@ function Name({ demo: d }: { demo: Demo }) {
  * screen: five films at once is more than many laptops can decode smoothly.
  * It stays a still for anyone who asked for less motion or data.
  */
-function Loop({ demo: d, className, play, eager }: { demo: Demo; className?: string; play: boolean; eager?: boolean }) {
+function Loop({ demo: d, className, play }: { demo: Demo; className?: string; play: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!play) return;
     const el = video.current!;
     const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
     if (saveData || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // the page itself comes first: footage waits until everything else has loaded
+    if (document.readyState !== "complete") {
+      const later = () => setReady(true);
+      window.addEventListener("load", later, { once: true });
+      return () => window.removeEventListener("load", later);
+    }
     el.muted = true; // React leaves the attribute out of server HTML, and only muted video may start itself
     const seen = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) el.play().catch(() => {});
@@ -150,12 +157,12 @@ function Loop({ demo: d, className, play, eager }: { demo: Demo; className?: str
       seen.disconnect();
       el.pause();
     };
-  }, [play]);
+  }, [play, ready]);
   const src = `/loops/${d.loop}`;
   return (
-    <video ref={video} className={className} poster={`${src}.webp`} muted loop playsInline preload={eager ? "auto" : "none"} width={1080} height={1080} aria-hidden="true" tabIndex={-1}>
-      <source src={`${src}.mp4`} type='video/mp4; codecs="avc1.640028"' />
-      <source src={`${src}.webm`} type='video/webm; codecs="vp9"' />
+    <video ref={video} className={className} poster={`${src}.webp`} muted loop playsInline preload="none" width={1600} height={1600} aria-hidden="true" tabIndex={-1}>
+      <source src={`${src}.av1.mp4`} type='video/mp4; codecs="av01.0.12M.08"' />
+      <source src={`${src}.mp4`} type="video/mp4" />
     </video>
   );
 }

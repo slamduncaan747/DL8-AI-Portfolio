@@ -1,11 +1,11 @@
 /** Links and facts shared across the site. */
 export const SITE = {
-  name: "DL8 AI",
+  name: "Duncan Larzelere",
   author: "Duncan Larzelere",
   email: "duncan.larzelere@gmail.com",
   resume: "/resume.pdf",
-  /** what I am looking for, shown in the footer and on the About page */
-  looking: "Looking for part-time remote work this winter and an internship for summer 2027.",
+  /** what I am looking for, shown on the home and About pages */
+  looking: "Available part-time (remote) this winter and full-time for summer 2027.",
   github: "https://github.com/slamduncaan747",
   linkedin: "https://www.linkedin.com/in/duncan-larzelere",
   x: "https://x.com/duncanlarz",

@@ -1,17 +1,17 @@
 // Microphone audio never enters the model prompt. Hold raw PCM only during review.
 let melodyWorklet=null
-async function leadInput(ctx,accept){
+async function leadInput(ctx,accept,song){
  if(ctx.audioWorklet&&typeof AudioWorkletNode==='function'){
  try{
  if(!melodyWorklet){
  const code=`class OrbitCapture extends AudioWorkletProcessor{
- constructor(){super();this.buffer=new Float32Array(512);this.used=0}
+ constructor(){super();this.buffer=new Float32Array(512);this.song=new Float32Array(512);this.used=0}
  process(inputs){
- const data=inputs[0]?.[0]
+ const data=inputs[0]?.[0],song=inputs[1]?.[0]
  if(data)for(let i=0;i<data.length;i++){
  if(!this.used)this.start=(currentFrame+i)/sampleRate
- this.buffer[this.used++]=data[i]
- if(this.used===512){this.port.postMessage({samples:this.buffer,time:this.start},[this.buffer.buffer]);this.buffer=new Float32Array(512);this.used=0}
+ this.song[this.used]=song?song[i]:0;this.buffer[this.used++]=data[i]
+ if(this.used===512){this.port.postMessage({samples:this.buffer,song:this.song,time:this.start},[this.buffer.buffer,this.song.buffer]);this.buffer=new Float32Array(512);this.song=new Float32Array(512);this.used=0}
  }
  return true
  }}
@@ -20,8 +20,9 @@ async function leadInput(ctx,accept){
  melodyWorklet=ctx.audioWorklet.addModule(url).finally(()=>URL.revokeObjectURL(url))
  }
  await melodyWorklet
- const node=new AudioWorkletNode(ctx,'orbit-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]})
- node.port.onmessage=({data})=>accept(data.samples,data.time)
+ const node=new AudioWorkletNode(ctx,'orbit-capture',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'})
+ node.port.onmessage=({data})=>accept(data.samples,data.time,song?data.song:null)
+ if(song)song.connect(node,0,1)
  return node
  }catch{}
  }
@@ -33,6 +34,8 @@ function stopLeadMic(t){
  clearInterval(t.timer);clearTimeout(t.timeout)
  if(t.node?.port)t.node.port.close()
  if(t.node)t.node.onaudioprocess=null
+ if(t.song){try{t.song.disconnect(t.node)}catch{}t.song=null}
+ live?.duck?.(1)
  t.source?.disconnect();t.node?.disconnect();t.silent?.disconnect()
  t.stream?.getTracks().forEach(track=>track.stop())
  t.node=t.source=t.stream=null;t.capturing=false
@@ -41,12 +44,13 @@ function stopLeadPreview(t){
  t.turn=(t.turn||0)+1
  clearTimeout(t.previewTimer);clearInterval(t.cursorTimer);t.cursor=null
  $('takeStop').hidden=true
+ if(t.banding){t.banding=false;if(playing&&s.sounds.length)live?.queue(s,0)}
  if(t.rawSource){t.rawSource.stop();t.rawSource=null}
  if(t.preview){t.preview.stop();t.preview=null}
 }
 function leaveLead(t){
  stopLeadMic(t);stopLeadPreview(t)
- rec=null;$('singBox').close();$('hum').textContent='Sing or whistle'
+ rec=null;$('singBox').close();showQuick('')
  if(t.listen&&!document.hidden){handsFree=true;retries=0;startListening()}
 }
 function abandonLead(){
@@ -107,6 +111,7 @@ function plotLead(t){
 }
 function paintLead(t){
  if(rec!==t)return
+ if(t.quick)return paintQuick(t)
  if(t.edit){
  const n=t.tracker.notes[t.selected]
  $('takePitch').textContent=n?midiLabel(n.midi):'—'
@@ -117,10 +122,18 @@ function paintLead(t){
  }else if(t.capturing){
  const heard=t.tracker.notes.length
  $('takeStatus').textContent=heard?(t.tracker.notes.at(-1).whistle?'Whistling':'Capturing')+' · '+heard+(heard===1?' note':' notes'):'Sing, hum or whistle whenever you’re ready'
- $('takeHint').textContent=heard?$('takeAuto').checked?'Pause for 1.7 seconds to finish.':'Tap Finish at the end of your phrase.':'One melody at a time, close to the microphone.'
+ $('takeHint').textContent=heard?$('takeAuto').checked?'Pause for '+t.rest.toFixed(1)+' seconds to finish.':'Tap Finish at the end of your phrase.':'The song keeps playing. Stay close to the microphone.'
  $('takeDone').disabled=!heard
  }
  plotLead(t)
+}
+// Keep the tune, and move only the notes that would clash with the chord under them.
+function fitHarmony(rows,n){
+ const scale=scaleOf(n.ch),bars=n.ch.map((_,i)=>harmonyAt(n,scale,i))
+ return rows.map(([t,m,d,g])=>{
+ const h=bars[Math.min(bars.length-1,t>>4)],pool=[...h.passing,...h.rich]
+ return [t,nearestTone(m,pool),d,g]
+ })
 }
 function takeSettings(t){
  const n=clone(s),notes=t.tracker.notes
@@ -136,16 +149,19 @@ function takeSettings(t){
  $('takeAutoOct').textContent='Auto'+(auto?' ('+(auto>0?'+':'−')+Math.abs(auto)+')':'')
  if(!s.ch.length)melodyHarmony(n,shapeMelody(notes,n,0))
  $('takeKeyText').textContent=' Fit '+n.key
- v.notes=shapeMelody(notes,n,$('takeBar').checked?0:t.phase,{timing:+$('takeGrid').value,octave,inKey:$('takeKey').checked})
- if(t.replace)n.sounds[n.sounds.findLastIndex(p=>p.name===t.replace)]=v
+ v.notes=shapeMelody(notes,n,$('takeBar').checked?0:t.phase,{timing:+$('takeGrid').value,octave,inKey:$('takeKey').checked&&(!n.sounds.some(x=>!x.sung&&x.name!==t.replace)||'song')})
+ if($('takeKey').checked&&n.sounds.some(x=>!x.sung&&x.name!==t.replace))v.notes=fitHarmony(v.notes,n)
+ if(t.replace){const i=n.sounds.findLastIndex(p=>p.name===t.replace);v.gain=leadChoice.tone.gain??n.sounds[i].gain;n.sounds[i]=v}
  else n.sounds.push(v)
  n.focus=name
  return {n:!s.sounds.length&&$('takeBacking').checked?backMelody(n):check(n),v}
 }
 async function auditionLead(t,mode){
  if(!t?.edit||rec!==t)return
- unlock();stopLeadPreview(t)
- if(playing)play(false)
+ unlock()
+ // The song carries on underneath: the new part joins it on the next beat.
+ const inSong=mode==='band'&&s.sounds.length>0&&typeof live?.output==='object'
+ if(!inSong){stopLeadPreview(t);if(playing)play(false)}
  const {n,v}=takeSettings(t),turn=t.turn=(t.turn||0)+1
  // Fetch the chosen instrument first, so the preview is the sound you picked.
  const heard=mode==='band'?n:{...n,sounds:[v]}
@@ -155,6 +171,14 @@ async function auditionLead(t,mode){
  await preload(heard,()=>{},valid).catch(()=>{})
  if(!valid())return
  paintLead(t)
+ }
+ if(inSong){
+ clearInterval(t.cursorTimer)
+ if(!playing)play(true,Math.max(0,Math.floor(t.phase)))
+ t.banding=true;live.queue(n,0);$('takeStop').hidden=false
+ const lead=($('takeBar').checked?0:t.phase),N=span(n),unit=15/n.bpm
+ t.cursorTimer=setInterval(()=>{const at=live?.read();if(rec!==t||!at)return;t.cursor=((at.step-lead)%N+N)%N*unit+t.tracker.notes[0].start;plotLead(t)},43)
+ return
  }
  const started=audio.currentTime
  $('takeStop').hidden=false
@@ -174,30 +198,93 @@ async function auditionLead(t,mode){
 function keepLead(t){
  if(!t?.edit||rec!==t)return
  const {n,v}=takeSettings(t)
- leaveLead(t)
+ t.banding=false;leaveLead(t)
  commit(n,title(v.timbre)+' part · '+v.notes.length+' notes')
  emitEvent({event:'transcribe_notes',track:v.name,inst:v.timbre,notes:v.notes.map(([time,m,d,g])=>({beat:time/4,midi:m,hz:+midiHz(m).toFixed(2),dur:+(d*15/n.bpm).toFixed(3),velocity:g}))})
  say(title(v.timbre)+' part added · try “give the lead a harmony” or “sing it again”.')
 }
+function showEditor(t){
+ $('backLabel').hidden=!!s.sounds.length;$('takeBacking').checked=false
+ $('takeCapture').hidden=true;$('takeEdit').hidden=false;$('singBox').dataset.state='edit'
+ $('takeTitle').textContent='Your melody'
+ paintLead(t)
+}
+// The quick version: no dialog. Whistle over the song, pause, and the part is in.
+let lastTake=null
+function showQuick(state,text=''){
+ $('quick').hidden=!state;$('quick').dataset.state=state
+ $('hum').textContent=state==='record'?'Finish':'Whistle or sing'
+ $('hum').classList.toggle?.('hot',state==='record')
+ $('quickText').textContent=text
+ for(const [id,when] of [['quickDone','record'],['quickAgain','done error'],['quickPlot','record']])$(id).hidden=!when.split(' ').includes(state)
+ $('quickAs').hidden=state==='error';$('quickMore').textContent=state==='done'?'Edit notes':'Details'
+}
+function paintQuick(t){
+ const notes=t.tracker.notes,last=t.tracker.frames.at(-1)
+ $('quickPitch').textContent=last?.pitch?midiLabel(last.pitch):'—'
+ $('quickText').textContent=!t.capturing?'Opening the microphone…':notes.length?notes.length+(notes.length===1?' note':' notes')+' · pause to finish':s.sounds.length?'Whistle or sing along…':'Whistle, sing or hum…'
+ const canvas=$('quickPlot'),w=canvas.clientWidth,h=canvas.clientHeight,ctx=canvas.getContext?.('2d')
+ if(!w||!h||!ctx)return
+ const k=Math.min(2,window.devicePixelRatio||1);canvas.width=w*k;canvas.height=h*k;ctx.setTransform(k,0,0,k,0,0)
+ const at=last?.time||0,from=at-5,shown=t.tracker.frames.slice(-520).filter(f=>f.pitch&&f.time>from)
+ const heard=notes.filter(n=>n.end>from).map(n=>n.midi)
+ const lo=Math.min(...heard,...(heard.length?[]:[60]))-3,hi=Math.max(...heard,...(heard.length?[]:[72]))+3
+ const x=sec=>(sec-from)/5*w,y=m=>h-(m-lo)/(hi-lo)*h
+ ctx.fillStyle='#72dec166'
+ for(const n of notes)if(n.end>from){ctx.beginPath();ctx.roundRect(x(n.start),y(n.midi)-3,Math.max(3,x(n.end)-x(n.start)),6,3);ctx.fill()}
+ ctx.fillStyle='#fff1ec';for(const f of shown)ctx.fillRect(x(f.time),y(f.pitch)-.8,1.8,1.6)
+}
+function keepQuick(t){
+ const song=s.sounds.length>0
+ // Lock to the song's pulse and chords. On an empty page, keep the feel as performed.
+ $('takeGrid').value=song?'1':'.32';$('takeKey').checked=song;$('takeOct').value='auto';leadChoice.quickGrid=true
+ const {n,v}=takeSettings(t)
+ leaveLead(t);commitTake(t,n,v)
+}
+function commitTake(t,n,v){
+ commit(n,title(v.timbre)+' part · '+v.notes.length+' notes')
+ emitEvent({event:'transcribe_notes',track:v.name,inst:v.timbre,notes:v.notes.map(([time,m,d,g])=>({beat:time/4,midi:m,hz:+midiHz(m).toFixed(2),dur:+(d*15/n.bpm).toFixed(3),velocity:g}))})
+ t.replace=v.name;lastTake=t
+ showQuick('done','Added · '+v.notes.length+(v.notes.length===1?' note':' notes'))
+ $('quickPitch').textContent='✓'
+ say('Say “give the lead a harmony”, or name another change.')
+}
+// The performance stays editable until the next one: open it in the full recorder.
+function editTake(t=lastTake){
+ if(!t||rec||thinking)return
+ if(!s.sounds.some(v=>v.name===t.replace))t.replace=''
+ rec=t;t.quick=false;t.listen=handsFree;t.playing=playing;endListening();unlock()
+ showQuick('');$('singBox').showModal();showEditor(t);auditionLead(t,'band')
+}
+function quickSoundChanged(){
+ if(rec||$('quick').dataset.state!=='done'||!lastTake||!s.sounds.some(v=>v.name===lastTake.replace))return
+ const {n,v}=takeSettings(lastTake);commitTake(lastTake,n,v)
+}
+function openDetails(){
+ const t=rec
+ if(!t?.quick)return lastTake&&$('quick').dataset.state==='done'?editTake():singLead()
+ t.quick=false;showQuick('');preparePanel(t);$('takeStatus').textContent='';$('singBox').dataset.state='record'
+ if(t.stream)showMics(t.stream)
+ $('singBox').showModal();paintLead(t)
+}
 function finishLead(t){
  if(rec!==t||t.edit)return
  stopLeadMic(t)
- if(!t.tracker.notes.length)return leadProblem(t,'No clear notes yet. Hold each note a little longer, or open an audio file.')
+ if(!t.tracker.notes.length)return leadProblem(t,t.quick?'No clear notes yet. Try again, a little closer to the microphone.':'No clear notes yet. Hold each note a little longer, or open an audio file.')
  t.tracker.settle?.()
  t.edit=true;t.selected=0;t.original=t.tracker.notes.map(n=>({...n}))
  const unit=15/s.bpm
  t.phase=s.ch.length&&t.backing&&s.sounds.length?((t.offset+t.tracker.notes[0].start/unit)%span(s)+span(s))%span(s):0
  $('takeBar').checked=!t.phase
- $('backLabel').hidden=!!s.sounds.length;$('takeBacking').checked=false
- $('takeCapture').hidden=true;$('takeEdit').hidden=false;$('singBox').dataset.state='edit'
- $('takeTitle').textContent='Your melody'
- paintLead(t)
+ if(t.quick)return keepQuick(t)
+ showEditor(t)
  if(t.listen&&!t.file){keepLead(t);return}
  auditionLead(t,'band')
 }
 function leadProblem(t,text){
  if(rec!==t)return
  stopLeadMic(t)
+ if(t.quick){leaveLead(t);if(!t.playing&&playing)play(false);showQuick('error',text);return}
  $('takeStatus').textContent=text;$('takeHint').textContent='Check microphone access, or choose an audio file.'
  $('takeDone').textContent='Retry';$('takeDone').disabled=false
  $('singBox').dataset.state='error'
@@ -235,27 +322,32 @@ function showMics(stream){
  if(leadMic.list.length)$('takeMic').replaceChildren(...leadMic.list.map(d=>new Option(d.label.replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/i,''),d.deviceId,false,d.deviceId===now)))
  $('takeMicRow').hidden=leadMic.list.length<2
 }
-async function singLead(replace='',file=null,previous=null){
+function preparePanel(t){
+ const file=t.file
+ $('takeSongRow').hidden=!s.sounds.length
+ $('takeCapture').hidden=false;$('takeEdit').hidden=true;$('takeTitle').textContent=t.replace?'Replace this part':'Sing or whistle a part'
+ $('takeStatus').textContent=file?'Reading audio…':'Connecting microphone…'
+ $('takeHint').textContent='Your recording stays on this device.'
+ $('takeDone').textContent='Finish';$('takeDone').disabled=!t.tracker.notes.length;$('takeKey').checked=false
+ if(leadChoice.quickGrid){leadChoice.quickGrid=false;$('takeGrid').value='.32'}
+ $('takeInput').value='';$('takePitch').textContent='—';$('takeTime').textContent='0.0 s';$('takeLevel').value=0
+}
+async function singLead(replace='',file=null,previous=null,quick=false){
  if(rec||thinking)return
  const old=replace&&!previous&&s.sounds.findLast(v=>v.name===replace)
  if(old&&!old.harmonics&&findLeadSound(old.timbre||''))chooseLeadSound(findLeadSound(old.timbre))
  unlock()
  if(!replace&&s.sounds.length>=32)return say('Remove one part to make room for a lead.')
- const t=rec={singing:true,replace,playing:previous?.playing??playing,listen:previous?.listen??handsFree,position:previous?.position??live?.read()?.step??0,rate:audio.sampleRate,seed:Math.floor(Math.random()*99999),tracker:melodyTracker(),length:0,offset:0,file:!!file}
+ const t=rec={singing:true,replace,playing:previous?.playing??playing,listen:previous?.listen??handsFree,position:previous?.position??live?.read()?.step??0,rate:audio.sampleRate,seed:Math.floor(Math.random()*99999),tracker:melodyTracker(),length:0,offset:0,file:!!file,quick:quick&&!file}
  endListening()
- // From speakers the song would drown out the performance.
- t.backing=!!$('takeSong').checked&&!file
- $('takeSongRow').hidden=!s.sounds.length
- if(playing&&!t.backing)play(false)
- else if(!playing&&t.backing&&s.sounds.length)play(true,t.position)
+ // The song keeps going, a little quieter, so there is something to play along to.
+ t.backing=s.sounds.length>0&&!file
+ t.rest=t.backing?Math.max(1.7,Math.min(3,240/s.bpm)):1.7
+ if(t.backing&&!playing)play(true,t.position)
+ if(file&&playing)play(false)
  const box=$('singBox')
- $('takeCapture').hidden=false;$('takeEdit').hidden=true;$('takeTitle').textContent=replace?'Replace this part':'Sing or whistle a part'
- $('takeStatus').textContent=file?'Reading audio…':'Connecting microphone…'
- $('takeHint').textContent='Your recording stays on this device.'
- $('takeDone').textContent='Finish';$('takeDone').disabled=true;$('takeKey').checked=false
- $('takeInput').value='';$('takePitch').textContent='—';$('takeTime').textContent='0.0 s';$('takeLevel').value=0
- box.dataset.state='ready'
- if(!box.open)box.showModal()
+ if(t.quick){showQuick('record','Opening the microphone…');$('takeAuto').checked=true}
+ else{showQuick('');preparePanel(t);box.dataset.state='ready';if(!box.open)box.showModal()}
  plotLead(t)
  try{
  const limit=s.ch.length?loopSeconds():Math.min(60,32*240/s.bpm)
@@ -270,28 +362,32 @@ async function singLead(replace='',file=null,previous=null){
  const stream=await leadStream()
  if(rec!==t){stream.getTracks().forEach(track=>track.stop());return}
  t.stream=stream;showMics(stream)
+ const lag=clamp(stream.getAudioTracks()[0]?.getSettings?.().latency||0,0,.12)
+ if(t.backing)live?.duck?.(+($('takeSong').value||.6))
  t.data=new Float32Array(Math.ceil((limit+15)*t.rate))
  let reported=0
  const consume=pitchReader(t.rate,t.tracker.push)
- const node=await leadInput(audio,(data,time)=>{
+ const node=await leadInput(audio,(data,time,song)=>{
  if(rec!==t||!t.capturing)return
  if(!t.length){
  const status=t.backing?live?.read():null
- t.offset=status?status.step+(time-audio.currentTime-(audio.outputLatency||0))*s.bpm/15:0
+ t.offset=status?status.step+(time-audio.currentTime-lag-(audio.outputLatency||0))*s.bpm/15:0
  }
  const chunk=data.subarray(0,t.data.length-t.length)
  for(let i=0;i<chunk.length;i+=8)t.loudest=Math.max(t.loudest||0,Math.abs(chunk[i]))
- t.data.set(chunk,t.length);t.length+=chunk.length;consume(chunk)
+ t.data.set(chunk,t.length);t.length+=chunk.length;consume(chunk,song||undefined)
  const notes=t.tracker.notes,seconds=t.length/t.rate
+ // A stray blip is not a phrase: wait for real playing before a pause can end the take.
+ const enough=!t.backing||notes.reduce((q,n)=>q+n.end-n.start,0)>.5
  if(notes.length>reported){
  for(const note of notes.slice(reported))emitEvent({event:'transcribe.note_on',track:'topline',midi:note.midi,hz:+midiHz(note.midi).toFixed(1),start:+note.start.toFixed(3)})
  reported=notes.length
  }
- if(notes.length&&(seconds-notes[0].start>=limit||notes.length>=500||($('takeAuto').checked&&seconds-t.tracker.last>=1.7)))finishLead(t)
- else if(!notes.length&&seconds>12)leadProblem(t,(t.loudest||0)<.002?'This microphone is silent. Choose another one below, or check its input level.':'Sound is coming in, but no clear notes yet. Try holding each note a little longer.')
- })
+ if(notes.length&&(seconds-notes[0].start>=limit||notes.length>=500||($('takeAuto').checked&&enough&&seconds-t.tracker.last>=t.rest)))finishLead(t)
+ else if(!notes.length&&seconds>Math.max(12,t.backing?limit+4:0))leadProblem(t,(t.loudest||0)<.002?'This microphone is silent. Choose another one below, or check its input level.':'Sound is coming in, but no clear notes yet. Try holding each note a little longer.')
+ },t.backing?live?.output:null)
  if(rec!==t){node.port?.close();node.disconnect();return}
- t.node=node;t.source=audio.createMediaStreamSource(stream);t.silent=audio.createGain();t.silent.gain.value=0
+ t.node=node;t.song=t.backing&&node.port?live?.output:null;t.source=audio.createMediaStreamSource(stream);t.silent=audio.createGain();t.silent.gain.value=0
  t.source.connect(node);node.connect(t.silent).connect(audio.destination)
  t.capturing=true;box.dataset.state='record'
  t.timer=setInterval(()=>paintLead(t),43)
@@ -304,25 +400,27 @@ function retryLead(file=null){
  const old=rec;if(!old?.singing)return
  stopLeadMic(old);stopLeadPreview(old);rec=null
  if(old.playing&&!playing)play(true,old.position)
- singLead(old.replace,file,old)
+ singLead(old.replace,file,old,old.quick)
 }
 function initMelody(){
  $('takeMic').onchange=()=>{leadMic.id=$('takeMic').value;if(rec&&!rec.edit)retryLead()}
- $('takeSong').onchange=()=>{if(rec&&!rec.edit)retryLead()}
- initTone(()=>auditionLead(rec,'solo'))
+ $('takeSong').oninput=()=>{if(rec?.capturing)live?.duck?.(+$('takeSong').value)}
+ initTone(()=>rec?auditionLead(rec,rec.banding?'band':'solo'):quickSoundChanged())
+ $('quickDone').onclick=()=>finishLead(rec);$('quickAgain').onclick=()=>singLead($('quick').dataset.state==='done'?lastTake?.replace:'',null,null,true)
+ $('quickMore').onclick=openDetails;$('quickClose').onclick=()=>rec?.quick?abandonLead():showQuick('');$('recorder').onclick=()=>rec?.quick?openDetails():singLead()
  document.addEventListener?.('visibilitychange',()=>{if(document.hidden&&rec?.singing&&rec.capturing){rec.listen=false;abandonLead()}})
  const el=$('singBox'),canvas=$('takePlot')
  el.oncancel=e=>{e.preventDefault();abandonLead()}
  $('takeCancel').onclick=abandonLead
  $('takeDone').onclick=()=>rec?.capturing?finishLead(rec):retryLead()
- $('takeStop').onclick=()=>{stopLeadPreview(rec);paintLead(rec)}
+ $('takeStop').onclick=()=>{rec.banding=false;stopLeadPreview(rec);if(playing)play(false);paintLead(rec)}
  $('takeBacking').onchange=()=>auditionLead(rec,'band')
  $('takeRetry').onclick=()=>retryLead()
  $('takeFile').onclick=()=>$('takeInput').click()
  $('takeInput').onchange=e=>{if(e.target.files[0])retryLead(e.target.files[0])}
  $('takeKeep').onclick=()=>keepLead(rec)
  for(const [id,mode] of [['Solo','solo'],['Band','band'],['Raw','raw']])$('take'+id).onclick=()=>auditionLead(rec,mode)
- for(const id of ['takeGrid','takeOct','takeKey','takeBar'])$(id).onchange=()=>auditionLead(rec,'solo')
+ for(const id of ['takeGrid','takeOct','takeKey','takeBar'])$(id).onchange=()=>auditionLead(rec,rec?.banding?'band':'solo')
  $('takeMidi').onclick=()=>{const {n,v}=takeSettings(rec);save('Orbit-lead.mid',midi({...n,sounds:[v]}),'audio/midi')}
  $('takeWav').onclick=()=>{
  const {data,rate,length}=rec
@@ -331,20 +429,20 @@ function initMelody(){
  }
  function edit(delta){
  const t=rec;if(!t?.edit)return
- stopLeadPreview(t)
+ if(!t.banding)stopLeadPreview(t)
  const note=t.tracker.notes[t.selected]
  if(delta)note.midi=clamp(note.midi+delta,24,112)
  else if(t.tracker.notes.length>1){t.tracker.notes.splice(t.selected,1);t.selected=Math.min(t.selected,t.tracker.notes.length-1)}
- paintLead(t)
+ paintLead(t);if(t.banding)auditionLead(t,'band')
  }
  $('takeUp').onclick=()=>edit(1);$('takeDown').onclick=()=>edit(-1);$('takeDrop').onclick=()=>edit(0)
- $('takeReset').onclick=()=>{stopLeadPreview(rec);rec.tracker.notes=rec.original.map(x=>({...x}));rec.selected=0;paintLead(rec)}
+ $('takeReset').onclick=()=>{if(!rec.banding)stopLeadPreview(rec);rec.tracker.notes=rec.original.map(x=>({...x}));rec.selected=0;paintLead(rec);if(rec.banding)auditionLead(rec,'band')}
  canvas.onkeydown=e=>{if(['ArrowUp','ArrowDown','Delete'].includes(e.key)){e.preventDefault();edit(e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0)}}
  canvas.onpointerdown=e=>{
  const t=rec;if(!t?.edit)return
  const i=t.boxes.findIndex(b=>e.offsetX>=b.l-2&&e.offsetX<=b.l+b.width+2&&Math.abs(e.offsetY-b.top)<Math.max(12,b.line))
  if(i<0)return
- stopLeadPreview(t);t.selected=i;t.drag={y:e.clientY,m:t.tracker.notes[i].midi,line:t.boxes[i].line}
+ if(!t.banding)stopLeadPreview(t);t.selected=i;t.drag={y:e.clientY,m:t.tracker.notes[i].midi,line:t.boxes[i].line}
  canvas.setPointerCapture(e.pointerId);paintLead(t)
  }
  canvas.onpointermove=e=>{
@@ -352,5 +450,5 @@ function initMelody(){
  t.tracker.notes[t.selected].midi=clamp(t.drag.m+Math.round((t.drag.y-e.clientY)/t.drag.line),24,112)
  paintLead(t)
  }
- canvas.onpointerup=canvas.onpointercancel=()=>{if(rec)rec.drag=null}
+ canvas.onpointerup=canvas.onpointercancel=()=>{if(rec?.drag){rec.drag=null;if(rec.banding)auditionLead(rec,'band')}}
 }

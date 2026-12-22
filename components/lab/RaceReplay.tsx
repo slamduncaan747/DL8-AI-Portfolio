@@ -382,7 +382,7 @@ export function RaceReplay() {
             <span className="w-[3.6em] shrink-0 text-right text-[18px] font-[600] tabular-nums">{Math.min(hud.t, END).toFixed(1)} s</span>
           </div>
           <p className="mt-6 max-w-[62ch]">
-            This race happened: these are the paths the game recorded. The AI learned by reinforcement learning on the game&rsquo;s own physics. It steers, tucks and brakes like a player, choosing 20 times a second, and it is never told which track it is on. It sees trees only as a coarse grid of rough snow ahead, which is why it clips a few. The skiers in blue follow scripts, and on two of the game&rsquo;s nine tracks the best of them still beats it.
+            A replay of a recorded race on Larch Woods. The AI is orange and the scripted skiers are blue. It sees trees only as a coarse grid of rough snow ahead, so it clips a few.
           </p>
         </div>
         <div className="flex items-start gap-8">

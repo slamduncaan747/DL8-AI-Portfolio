@@ -18,7 +18,7 @@ function onSong(){
  keepSong()
 }
 function phrases(){
- const rows=[['Start','an empty railway station at sunrise'],['Add one part','next · add a warm bass · a flute that answers the piano'],['Change it','make the piano sparser · more hopeful in the second half'],['Mix','make the bass quieter · mute the flute · solo piano'],['Harmony and pace','Am7, Fmaj7, C, G · 92 bpm · bar 3 Dm7'],['Shape','turn this into a full song · go to the drop'],['Your voice','whistle a part · sing a cello line · record vocals · harmonize the lead'],['Session','undo · redo · start over · export']]
+ const rows=[['Start','an empty railway station at sunrise'],['Add one part','next · add a warm bass · a flute that answers the piano'],['Change it','make the piano sparser · more hopeful in the second half'],['Mix','make the bass quieter · mute the flute · solo piano'],['Harmony and pace','Am7, Fmaj7, C, G · 92 bpm · bar 3 Dm7'],['Shape','turn this into a full song · go to the drop'],['Your voice','whistle a part · sing a cello line · open the recorder · record vocals · harmonize the lead'],['Session','undo · redo · start over · export']]
  show('Things to type or say','<dl class=keys>'+rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>')
 }
 $('help').onclick=phrases
@@ -26,6 +26,7 @@ document.addEventListener('keydown',e=>{
  if(/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY)$/.test(e.target.tagName)&&e.target.type!=='checkbox'||document.querySelector('dialog[open]'))return
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();return e.shiftKey?jump(past.length+1):undo()}
  if(e.metaKey||e.ctrlKey||e.altKey)return
+ if(e.key==='Escape'&&rec?.quick)return abandonLead()
  if(e.key===' '){e.preventDefault();if(s.sounds.length)$('play').click()}
  else if(e.key==='/'){e.preventDefault();$('text').focus()}
 })

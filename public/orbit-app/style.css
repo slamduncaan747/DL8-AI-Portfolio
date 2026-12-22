@@ -72,6 +72,8 @@ dialog{background:#1a1427;color:var(--text);border:1px solid #ffffff2b;border-ra
 #singBox::backdrop{background:#0b071881;backdrop-filter:blur(9px)}
 #singBox .takeTop,#singBox .takeRow{display:flex;align-items:center;gap:10px;margin:12px 0;justify-content:space-between;text-align:left}
 #singBox .takeRow{justify-content:flex-start;flex-wrap:wrap}
+#quick{display:flex;align-items:center;gap:10px;padding:4px 4px 10px;font-size:13px}#quick[hidden]{display:none}#quickPitch{min-width:34px;color:#89ffe0;font-size:18px;font-weight:600}#quickPlot{flex:1 1 120px;min-width:60px;height:38px;border-radius:9px;background:#110e2099}#quickPlot[hidden]{display:none}#quickText{color:var(--soft);white-space:nowrap}#quick:not([data-state=record]) #quickText{flex:1;white-space:normal}#quickAs{color:var(--soft);white-space:nowrap}#quickSound{max-width:140px;padding:5px 6px;font-size:13px}#quick button{font-size:13px;padding:6px 11px}#quickDone{background:#97ffe5;color:#12172d;font-weight:650}#quickClose{background:none;border-color:transparent}
+#quick[data-state=record] .takeDot{background:#ff978a;box-shadow:0 0 14px #ff978a}#quick[data-state=error] .takeDot{background:#ffd0a8}#takeSong{vertical-align:middle;accent-color:#97ffe5}
 #takeMic{max-width:250px}#takeInstrument select{max-width:210px}#singBox #takeFind{width:150px;padding:8px 12px;font-size:13px;background:#ffffff0d;color:#fff3f7;border:1px solid #fff2;border-radius:10px}
 #takeShape summary{cursor:pointer;font-size:12px;color:#cfbfdc}#takeShape[open]{flex-basis:100%}#takeTone{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 16px;margin-top:10px;align-items:end}#takeTone label{display:grid;gap:4px}#takeTone input{width:100%;accent-color:#97ffe5}
 #singBox .takeTop:first-child{margin-top:0;justify-content:flex-start}
@@ -100,5 +102,6 @@ dialog{background:#1a1427;color:var(--text);border:1px solid #ffffff2b;border-ra
 header{padding:10px 12px;align-items:flex-start}header button{padding:7px 9px;font-size:12px}
 .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tools>*{flex:none}.gap{display:none}#speak span{display:none}
 }
+@media(max-width:640px){#quick{flex-wrap:wrap;gap:8px}#quickText{flex:1}#quickPlot{order:9;flex-basis:100%}}
 @media(max-width:520px){header strong{font-size:18px}.tools .quiet{padding:5px 6px}#clock{min-width:0}nav #projector{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

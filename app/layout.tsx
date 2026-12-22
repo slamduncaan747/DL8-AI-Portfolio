@@ -22,13 +22,13 @@ const mono = JetBrains_Mono({
   preload: false,
 });
 
-const title = "DL8 AI: a one-person AI lab";
+const title = "Duncan Larzelere | Machine learning and software";
 const description =
-  "AI demos you can play with in the browser: a ping-pong arm that sees with cameras, a ski racer with a trained rival, a music studio you talk to, a poker AI that reads you, and a model that writes melodies.";
+  "Machine learning projects by Duncan Larzelere, honors mathematics and computer science at the University of Michigan. Reinforcement learning, diffusion models and the apps around them, all running in the browser.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dl8ai.com"),
-  title: { default: title, template: `%s · ${SITE.name}` },
+  title: { default: title, template: `%s | ${SITE.name}` },
   description,
   authors: [{ name: SITE.author, url: "https://dl8ai.com" }],
   openGraph: { title, description, url: "https://dl8ai.com", siteName: SITE.name, type: "website" },

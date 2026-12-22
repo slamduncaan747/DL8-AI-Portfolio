@@ -33,6 +33,9 @@ edit("app.js", [
 // it redraws its whole canvas about 48 times a second; fewer pixels keep that smooth on sharp screens
 edit("visual.js", [["Math.sqrt(8400000/(w*h))", "Math.sqrt(3200000/(w*h))"]]);
 
+// two megabytes of brass and woodwind samples load beside the page; Orbit falls back to its other sounds until they arrive
+edit("index.html", [["<script src=winds.js></script>", "<script src=winds.js async></script>"]]);
+
 const guide = new Function(readFileSync(`${repo}/web/composer.js`, "utf8").match(/const composerGuide=`[^`]*`/)[0] + ";return composerGuide")();
 mkdirSync("lib/orbit", { recursive: true });
 writeFileSync(

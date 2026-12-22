@@ -1,47 +1,56 @@
-/** Everything here also appears on the résumé (public/resume.pdf). Keep the two in step. */
+/** Everything here should agree with the résumé (public/resume.pdf). */
 
 export const HIGHLIGHTS = [
-  { title: "9th of 955", detail: "Kaggle silver medal for a March Madness prediction notebook" },
-  { title: "Best ML project", detail: "Hack with the Beat, and second best individual overall" },
-  { title: "Shipman Scholar", detail: "Michigan merit award, about 16 recipients in each class" },
-  { title: "Honors math and CS", detail: "University of Michigan, class of 2029, 3.94 GPA" },
+  { title: "Shipman Scholar", detail: "Merit award of $20,000 a year, about 16 recipients per entering class at Michigan" },
+  { title: "3.94 GPA", detail: "Honors Mathematics and Computer Science, University of Michigan" },
+  { title: "Kaggle silver medal", detail: "9th of 955 community notebooks, March Madness prediction" },
+  { title: "Best ML project", detail: "Hack with the Beat, also 2nd best individual overall" },
 ];
 
-export const BACKGROUND: Array<{ title: string; rows: Array<{ what: string; where: string; when: string }> }> = [
+export const EDUCATION = [
+  { what: "University of Michigan", detail: "BS, Honors Mathematics and Computer Science. LSA Honors Program.", when: "Expected 2029" },
+  { what: "Michigan State University", detail: "Dual enrollment in mathematics during high school. 4.0 GPA.", when: "2024–26" },
+];
+
+export const EXPERIENCE = [
+  { what: "Freelance full-stack developer", detail: "Built web products for clients and customers, including payments, file delivery and admin tools.", when: "2023–25" },
+  { what: "Founder and game developer, DL8 Studios", detail: "Designed, built and published iOS games in Unity.", when: "2020–23" },
+];
+
+export const COURSES: Array<{ term: string; rows: Array<[code: string, title: string]> }> = [
   {
-    title: "Education",
+    term: "Winter 2027",
     rows: [
-      { what: "BS, Honors Mathematics and Computer Science, 3.94 GPA", where: "University of Michigan", when: "Expected 2029" },
-      { what: "University mathematics, dual enrollment, 4.0 GPA", where: "Michigan State University", when: "2024–26" },
+      ["CSE 598", "Language Use in Embodied AI (graduate)"],
+      ["MATH 525", "Probability Theory"],
+      ["MATH 296", "Honors Mathematics II"],
+      ["EECS 281", "Data Structures and Algorithms"],
     ],
   },
   {
-    title: "Work",
+    term: "Fall 2026",
     rows: [
-      { what: "Freelance full-stack developer", where: "Self-employed", when: "2023–25" },
-      { what: "Founder and game developer", where: "DL8 Studios", when: "2020–23" },
+      ["MATH 295", "Honors Mathematics I"],
+      ["MATH 465", "Introduction to Combinatorics and Graph Theory"],
+      ["MATH 289", "Putnam Problem Solving Seminar"],
+      ["EECS 280", "Programming and Introductory Data Structures"],
     ],
   },
   {
-    title: "Tools",
+    term: "Michigan State, 2024–26",
     rows: [
-      { what: "Python, C++, TypeScript, C#", where: "Languages", when: "" },
-      { what: "PyTorch, Transformers, NumPy, XGBoost, CUDA", where: "Machine learning", when: "" },
-      { what: "Next.js, Supabase, Stripe, Unity", where: "Product", when: "" },
-      { what: "Real analysis, probability, linear algebra, combinatorics", where: "Mathematics", when: "" },
+      ["", "Honors Real Analysis"],
+      ["", "Linear Algebra (proof-based)"],
+      ["", "Multivariable Calculus"],
+      ["", "Differential Equations"],
     ],
   },
-  {
-    title: "Courses",
-    rows: [
-      { what: "Language Use in Embodied AI, a graduate course", where: "CSE 598", when: "Winter 2027" },
-      { what: "Data Structures and Algorithms", where: "EECS 281", when: "Winter 2027" },
-      { what: "Probability Theory", where: "Math 525", when: "Winter 2027" },
-      { what: "Honors Mathematics II", where: "Math 296", when: "Winter 2027" },
-      { what: "Combinatorics and Graph Theory", where: "Math 465", when: "Fall 2026" },
-      { what: "Programming and Introductory Data Structures", where: "EECS 280", when: "Fall 2026" },
-    ],
-  },
+];
+
+export const SKILLS = [
+  ["Languages", "Python, TypeScript, JavaScript, C++, C#"],
+  ["Machine learning", "PyTorch, Transformers, NumPy, XGBoost, CUDA"],
+  ["Product", "Next.js, Supabase, Stripe, Unity, Git"],
 ];
 
 export interface SmallProject {
@@ -52,7 +61,7 @@ export interface SmallProject {
   href?: string;
 }
 
-/** Work that isn't a demo on the wall, listed on the About page. */
+/** Work that isn't a demo on the home page, listed on the About page. */
 export const MORE_PROJECTS: SmallProject[] = [
   {
     name: "Prediction-market forecasting engine",

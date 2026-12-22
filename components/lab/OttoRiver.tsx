@@ -6,11 +6,11 @@ import data from "@/lib/data/otto-river.json";
 const LABELS: Record<string, { name: string; note: (weak: number, middle: number) => string }> = {
   station: {
     name: "Calls everything",
-    note: (weak) => `Bluffing someone who never folds burns money, so Otto stops. It bets the weakest quarter of its hands ${weak}% of the time instead of ${WEAK}%.`,
+    note: (weak) => `This player rarely folds, so bluffs lose money. Otto bets the weakest quarter of its hands ${weak}% of the time instead of ${WEAK}%.`,
   },
   scared: {
     name: "Folds under pressure",
-    note: (weak, middle) => `This player gives up when pushed, so Otto pushes with more. It bets its middling hands ${middle}% of the time instead of ${MIDDLE}%.`,
+    note: (weak, middle) => `This player folds too often under pressure. Otto bets its middling hands ${middle}% of the time instead of ${MIDDLE}%.`,
   },
   nit: {
     name: "Waits for great hands",

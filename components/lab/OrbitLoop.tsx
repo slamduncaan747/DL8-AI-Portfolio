@@ -26,7 +26,7 @@ export function OrbitLoop() {
   return (
     <div className="container mt-10 grid items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <video ref={video} className="aspect-square w-full max-w-[720px] object-cover" poster="/loops/orbit.webp" muted loop playsInline preload="none" aria-label="Orbit playing a song: each ring is an instrument and each dot on it is a note">
-        <source src="/loops/orbit.webm" type="video/webm" />
+        <source src="/loops/orbit.av1.mp4" type='video/mp4; codecs="av01.0.12M.08"' />
         <source src="/loops/orbit.mp4" type="video/mp4" />
       </video>
       <ul className="border-t border-white/25">
