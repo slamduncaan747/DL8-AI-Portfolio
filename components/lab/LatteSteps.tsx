@@ -111,7 +111,7 @@ export function LatteSteps() {
         <div className="min-h-[7em] lg:min-h-0">
           <h3>What it senses next</h3>
           <p className="mt-2">
-            {heard ? `Hears ${heard.startsWith('"') ? "" : "a "}${heard}. ` : ""}
+            {heard ? (heard.endsWith('"') ? `Hears ${heard} ` : `Hears a ${heard}. `) : ""}
             {step.force >= 20 ? `Grips with ${Math.round(step.force)} N.` : heard ? "" : "Three new camera images."}
           </p>
           <p className="mt-1 text-[16px]">{clock(step.time)} on the shift clock</p>
