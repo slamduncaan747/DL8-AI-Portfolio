@@ -49,7 +49,7 @@ export const COURSES: Array<{ term: string; rows: Array<[code: string, title: st
 
 export const SKILLS = [
   ["Languages", "Python, TypeScript, JavaScript, C++, C#"],
-  ["Machine learning", "PyTorch, Transformers, NumPy, XGBoost, CUDA"],
+  ["Machine learning", "PyTorch, Transformers, NumPy, XGBoost, CUDA, MuJoCo"],
   ["Product", "Next.js, Supabase, Stripe, Unity, Git"],
 ];
 

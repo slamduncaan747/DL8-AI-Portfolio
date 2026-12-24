@@ -61,7 +61,7 @@ export default function AboutPage() {
               I study honors mathematics and computer science at the University of Michigan. I work on machine learning, mostly reinforcement learning and generative models, and I build the software that lets people use what I train.
             </p>
             <p>
-              Recent projects include a robot arm that plays ping pong from camera images, a 32M-parameter diffusion model for melodies, and a poker AI that adapts to its opponents.
+              Recent projects include BaristaBench, a robotics benchmark where AI models have to run a coffee bar, a robot arm that plays ping pong from camera images, a 32M-parameter diffusion model for melodies, and a poker AI that adapts to its opponents.
             </p>
             <p>
               Before Michigan I took university mathematics at Michigan State while in high school, founded a small game studio, and built web products for clients. Outside of work I enjoy poker, chess, water skiing and classical music.
