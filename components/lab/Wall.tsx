@@ -82,6 +82,8 @@ export function Wall() {
           href={`/${d.slug}`}
           className="strip"
           data-open={i === open}
+          data-long={d.name.length > 11}
+          data-joined={!d.name.includes(" ")}
           data-after={i > open}
           onPointerDown={(e) => (touch.current = e.pointerType === "touch")}
           onPointerEnter={(e) => e.pointerType === "mouse" && !leaving && setOpen(i)}
@@ -130,7 +132,7 @@ function Name({ demo: d }: { demo: Demo }) {
 
 /**
  * A demo's footage. Only the open strip's runs, and only while it is on
- * screen: five films at once is more than many laptops can decode smoothly.
+ * screen: a wall of films is more than many laptops can decode smoothly.
  * It stays a still for anyone who asked for less motion or data.
  */
 function Loop({ demo: d, className, play }: { demo: Demo; className?: string; play: boolean }) {

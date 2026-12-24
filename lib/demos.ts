@@ -1,4 +1,4 @@
-import { MELODY, ORBIT, OTTO, PING_PONG, SKIDDLE } from "./site";
+import { BARISTA, MELODY, ORBIT, OTTO, PING_PONG, SKIDDLE } from "./site";
 
 export interface Demo {
   /** the demo's address: /slug */
@@ -56,6 +56,25 @@ export const DEMOS: Demo[] = [
       { label: "How it works", href: `${PING_PONG.app}writeup.html` },
       { label: "Code", href: PING_PONG.code },
     ],
+  },
+  {
+    slug: "barista-bench",
+    name: "BaristaBench",
+    stack: ["Barista", "Bench"],
+    line: "A robotics RL environment and benchmark set in a coffee bar.",
+    action: "See the bar",
+    tech: "MuJoCo, Python, WebAssembly, three.js",
+    loop: "barista",
+    color: "#cf8743",
+    ink: "black",
+    top: "#24130c",
+    nameInk: "white",
+    focus: 0.6,
+    tabs: [
+      { id: "bar", label: "The bar", href: "/barista-bench" },
+      { id: "write-up", label: "How it works", href: "/barista-bench/write-up" },
+    ],
+    links: [],
   },
   {
     slug: "melody-diffuser",
@@ -148,6 +167,7 @@ export const EMBED = {
   /** the game's spectator page: the trained policy against twelve scripted skiers, with its inputs and choices on show */
   skiddleWatch: `${SKIDDLE.app}arena.html?course=larch-woods&bots=12&policy=rl/policies/allround.json&brain=1&focus=rl&cam=chase&loop=1`,
   orbit: ORBIT.app,
+  baristaBench: BARISTA.app,
 };
 
 /** The server a demo loads from, if it isn't this one. */

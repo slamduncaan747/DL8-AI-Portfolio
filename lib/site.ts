@@ -40,3 +40,8 @@ export const SKIDDLE = {
 export const ORBIT = {
   app: "/orbit-app/index.html",
 };
+
+/** So is BaristaBench: scripts/sync-barista.mjs. Its repo is private, so there is no code link. */
+export const BARISTA = {
+  app: "/barista-app/index.html",
+};

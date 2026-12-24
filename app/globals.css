@@ -231,7 +231,7 @@ body {
 }
 
 /* ---------------------------------------------------------------- the wall
-   Five strips of footage, edge to edge. One is open; the rest wait at a
+   Strips of footage, edge to edge. One is open; the rest wait at a
    fixed width. Each strip is a pane as wide as the wall, and the next pane
    lies on top of it, so opening one only slides the others along. The footage
    slides under its pane to keep its subject in the part that shows.
@@ -472,11 +472,21 @@ body {
     font-stretch: 112%;
     margin-top: 0;
   }
+  /* a long name opens less wide, so that it stays on the screen */
+  .strip[data-long="true"] {
+    --squeeze: 0.72, 1;
+  }
+  .strip[data-long="true"] .wide {
+    font-stretch: 70%;
+  }
   .strip .name span {
     display: inline;
   }
   .strip .name span + span::before {
     content: " ";
+  }
+  .strip[data-joined="true"] .name span + span::before {
+    content: none;
   }
   .strip .say,
   .strip[data-open="true"] .say {

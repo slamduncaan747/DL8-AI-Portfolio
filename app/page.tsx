@@ -2,6 +2,7 @@ import { Footer } from "@/components/Footer";
 import { Links } from "@/components/Links";
 import { SiteBar } from "@/components/SiteBar";
 import { Band } from "@/components/lab/Band";
+import { LatteSteps } from "@/components/lab/LatteSteps";
 import { NoiseRoll } from "@/components/lab/NoiseRoll";
 import { OrbitLoop } from "@/components/lab/OrbitLoop";
 import { OttoRiver } from "@/components/lab/OttoRiver";
@@ -32,6 +33,9 @@ export default function Home() {
 
         <Band slug="ping-pong" title="Playing ping pong from camera images" intro="The arm is never told where the ball is. It gets two small, delayed camera pictures and has to estimate position, speed and spin. Dim the lights to see how far that holds up.">
           <SightTest />
+        </Band>
+        <Band slug="barista-bench" title="Can an AI model run a coffee bar?" intro="BaristaBench is a robotics benchmark and reinforcement learning environment. A model gets camera images, sounds and an order, and moves a two-armed robot itself. There is no “make latte” command. Here is one latte, step by step.">
+          <LatteSteps />
         </Band>
         <Band slug="melody-diffuser" title="Writing melodies with discrete diffusion" intro="The model starts from random notes and removes the noise over 64 steps. This is one of its melodies. Drag the slider to put noise back in, then play the result.">
           <NoiseRoll className="mt-10 flex flex-col [&>div:first-child]:min-h-[clamp(240px,27vw,420px)]" />

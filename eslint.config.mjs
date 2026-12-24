@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // copied from Orbit's own repo by scripts/sync-orbit.mjs
     "public/orbit-app/**",
     "lib/orbit/worker.mjs",
+    // copied from the coffee-bench repo by scripts/sync-barista.mjs
+    "public/barista-app/**",
   ]),
 ]);
 

@@ -1,0 +1,106 @@
+[
+ {
+  "name": "Take the order",
+  "sent": "{\"do\": \"drive\", \"right\": -2.67, \"forward\": 0.0, \"speed\": 0.55}",
+  "time": 12.86,
+  "sounds": [
+   "voice +175 degrees, 2.5 m away: \"Can I get a large latte with whole milk and caramel syrup, please. I'm at table two.\""
+  ],
+  "width": 0.1,
+  "force": 0
+ },
+ {
+  "name": "Dial",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.12, \"y\": 0.835, \"z\": 0.975, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": -0.0557, \"speed\": 0.2}",
+  "time": 31.81,
+  "sounds": [],
+  "width": 0.024,
+  "force": 25
+ },
+ {
+  "name": "Dose",
+  "sent": "{\"do\": \"hand\", \"arm\": \"left\", \"x\": -0.02, \"y\": 0.83, \"z\": 1.23, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}",
+  "time": 87.59,
+  "sounds": [
+   "click",
+   "grinder starts"
+  ],
+  "width": 0,
+  "force": 0.8
+ },
+ {
+  "name": "Tamp",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1001, \"y\": 0.6346, \"z\": 1.0941, \"yaw\": -0.0003, \"pitch\": -0.1229, \"roll\": 0.0009, \"speed\": 0.08, \"force\": 60}",
+  "time": 123.96,
+  "sounds": [
+   "dull crunch"
+  ],
+  "width": 0.022,
+  "force": 75
+ },
+ {
+  "name": "Lock",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1003, \"y\": 0.6337, \"z\": 1.1905, \"yaw\": -0.0004, \"pitch\": -0.1232, \"roll\": 0.0009, \"speed\": 0.1, \"force\": 30}",
+  "time": 170.48,
+  "sounds": [
+   "solid clunk"
+  ],
+  "width": 0.022,
+  "force": 75
+ },
+ {
+  "name": "Shot",
+  "sent": "{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.05, \"y\": 0.7, \"z\": 1.32, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}",
+  "time": 234.55,
+  "sounds": [
+   "click",
+   "pump starts"
+  ],
+  "width": 0,
+  "force": 1
+ },
+ {
+  "name": "Milk",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1166, \"y\": 0.7233, \"z\": 1.0199, \"yaw\": 0.0412, \"pitch\": 0.0196, \"roll\": -1.1567, \"speed\": 0.3, \"force\": 50}",
+  "time": 322.06,
+  "sounds": [],
+  "width": 0.074,
+  "force": 28
+ },
+ {
+  "name": "Steam",
+  "sent": "{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.01, \"y\": 0.645, \"z\": 1.305, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}",
+  "time": 419.78,
+  "sounds": [
+   "muffled hiss in liquid"
+  ],
+  "width": 0,
+  "force": 1.6
+ },
+ {
+  "name": "Pour",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1265, \"y\": 0.6054, \"z\": 1.0678, \"yaw\": 0.0017, \"pitch\": 0.0003, \"roll\": -1.395, \"speed\": 0.3, \"force\": 50}",
+  "time": 553.18,
+  "sounds": [],
+  "width": 0.088,
+  "force": 28
+ },
+ {
+  "name": "Syrup",
+  "sent": "{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.02, \"y\": 0.895, \"z\": 1.112, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 30}",
+  "time": 670.04,
+  "sounds": [
+   "squirt"
+  ],
+  "width": 0,
+  "force": 1.9
+ },
+ {
+  "name": "Serve",
+  "sent": "{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.15, \"y\": 0.4982, \"z\": 0.8023, \"yaw\": 0.0, \"pitch\": 0.0008, \"roll\": -0.0012, \"speed\": 0.12, \"force\": 50}",
+  "time": 739.56,
+  "sounds": [],
+  "width": 0.082,
+  "force": 28
+ }
+]

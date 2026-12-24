@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="/node_modules/@fontsource-variable/gabarito/index.css"><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import * as Q from '/site/scene.js';
+await document.fonts.load('700 40px "Gabarito Variable"');
+const q=new URLSearchParams(location.search),W=+q.get('w'),H=+q.get('h'),FPS=30;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;document.body.append(r.domElement);
+const s=new T.Scene(),R=await Q.loadOne('/site/latte.json'),V=Q.build(R);s.add(V.group);const L=Q.lights(s,2048),cam=new T.PerspectiveCamera(30,W/H,.03,60);cam.up.set(0,0,1);
+const X=V.X,c=X['pump:caramel'],G=X.grinder;
+const act=t=>{const f=V.atTime(t),i=f|0;return R.act[i]+(R.act[Math.min(i+1,R.n-1)]-R.act[i])*(f-i)},inv=a=>{let l=0,h=R.n-1;while(h-l>1){const m=(l+h)>>1;R.act[m]<=a?l=m:h=m}return l+Math.min(1,(a-R.act[l])/((R.act[h]-R.act[l])||1))};
+// name, simulator time from and to, camera, target, field of view, seconds of film
+const wide=[['Take the order',0,13,[1.5,-4.9,1.75],[-.75,.2,1.2],33,3],['Dial',26,33,[G-.46,-.42,1.08],[G+.02,.27,.99],25,2.5],['Dose',86.4,92,[G+.48,-.42,1.25],[G,.2,1.07],23,2.5],
+ ['Tamp',113,127.5,[X.tamper+.56,-.38,1.12],[X.tamper,.18,1.075],24,3],['Lock',148,175,[X.group+.44,-.46,1.16],[X.group,.18,1.17],24,3.5],['Shot',233.5,259,[X.group+.36,-.38,1.15],[X.group,.2,1.05],23,3],
+ ['Milk',283,342,[-.40,-.20,1.14],[.05,.18,1.07],33,3],['Steam',405,456.4,[X.wand+.48,-.43,1.18],[X.wand,.2,1.11],25,3],['Pour',500,570,[-1.58,-.37,1.2],[-1.45,.06,1.045],37,3.5],
+ ['Syrup',664,679,[c-.40,-.45,1.18],[c,.27,1.06],24,2.5],['Serve',716,747.4,[-1.0,-.8,1.55],[.12,-2.35,.98],38,4]];
+// the wall crops to the middle and lays a name over the top, so these sit lower and further back
+const square=[['Take the order',7.7,9.6,[.35,-3.6,1.7],[-1.0,.2,1.38],33,2.8],['Lock',150,174,[X.group+.34,-.62,1.22],[X.group-.03,.18,1.24],28,2.6],['Steam',408,455,[X.wand+.42,-.52,1.2],[X.wand-.03,.2,1.15],30,2.4],['Pour',504,566,[-1.52,-.44,1.26],[-1.39,.06,1.09],42,2.8],['Serve',730,747.4,[-1.0,-.8,1.6],[-.05,-2.35,1.12],42,2.6]];
+const S=q.get('cut')=='square'?square:wide;let at=0;window.SHOTS=S.map(k=>{const o={name:k[0],from:at,to:at+Math.round(k[6]*FPS)};at=o.to;return o});window.FRAMES=at;
+const P=new T.Vector3(),K=new T.Vector3(),d=new T.Vector3();
+window.frame=n=>{const i=window.SHOTS.findIndex(o=>n<o.to),k=S[i],o=window.SHOTS[i],u=(n-o.from)/(o.to-o.from-1),a=act(k[1]),b=act(k[2]);V.set(inv(a+(b-a)*u),n/FPS);
+ K.set(...k[4]);d.set(...k[3]).sub(K).multiplyScalar(1-.10*u);cam.position.copy(K).add(d);cam.fov=k[5];cam.lookAt(K);cam.updateProjectionMatrix();Q.follow(L,K.x,K.y,K.z-.1,k[5]>30&&K.z<1.4&&d.length()>1.6?3.2:.8);r.render(s,cam);return r.domElement.toDataURL('image/jpeg',.95)};
+window.ready=1</script>

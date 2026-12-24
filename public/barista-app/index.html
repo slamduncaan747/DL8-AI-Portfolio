@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>BaristaBench</title>
+<meta name="claude:search" content="BaristaBench, a robot barista benchmark for AI models. A live 3D bar replays real simulator motion of a latte being made, with the message sent to the robot at each step beside it. The visitor can switch to sliders and drive the robot arms with real physics to pick up a cup. Flat espresso-brown illustration style.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--roast:#160b07;--bean:#24130c;--wall:#4a2c1d;--crema:#c8803f;--milk:#f6eadb;--soft:#cdb196}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bean);color:var(--milk);font:400 18px/1.5 "Gabarito",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,pre{margin:0}h1{font-size:clamp(38px,4.6vw,60px);line-height:1;font-weight:700;letter-spacing:-.02em}h2{font-size:clamp(28px,3vw,40px);line-height:1.1;font-weight:700;letter-spacing:-.01em}
+button{font:500 17px "Gabarito",system-ui,sans-serif;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid var(--milk);outline-offset:-3px}#panel :focus-visible{outline-color:var(--bean)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+main{min-height:100svh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 420px}
+header{grid-column:1/-1;display:flex;align-items:baseline;gap:8px 24px;flex-wrap:wrap;padding:24px 32px}header p{font-size:20px;color:var(--soft)}
+#view{position:relative;min-height:440px;background:var(--wall);overflow:hidden}
+#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .6s}#stage.on{opacity:1}#stage:active{cursor:grabbing}
+#wait{position:absolute;inset:0;display:grid;place-items:center}#hint{position:absolute;left:0;bottom:0;background:var(--roast);padding:7px 16px 7px 32px;font-size:15px}
+#steps{grid-column:1/-1;display:flex;overflow-x:auto;scrollbar-width:none;background:var(--roast)}#steps button{flex:1 0 auto;min-height:58px;padding:0 16px;background:none;color:var(--milk);position:relative}
+#steps button+button{border-left:2px solid var(--bean)}#steps i{position:absolute;inset:0;background:#8f5628;transform:scaleX(0);transform-origin:0 0}#steps span{position:relative}#steps button:hover{background:var(--wall)}#steps [aria-pressed=true]{font-weight:700}
+#panel{background:var(--milk);color:var(--bean);display:flex;flex-direction:column}#tabs{display:grid;grid-template-columns:1fr 1fr}#tabs button{min-height:56px;background:#e3cdb1}#tabs [aria-selected=true]{background:var(--milk);font-weight:700}
+.pane{padding:22px 24px;flex:1;display:flex;flex-direction:column;gap:8px}.pane b{font-size:18px}.pane pre{font:14.5px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.pane small{font-size:15px;line-height:1.4;color:#75523b}
+#sent{min-height:12.4em}#back{min-height:10.9em}#watch small{margin-top:auto}
+#drive label{display:grid;grid-template-columns:6.4em 1fr 3.4em;align-items:center;gap:12px;min-height:44px;font-size:17px}#drive output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}input::-webkit-slider-runnable-track{height:8px;background:#d9bf9f}input::-moz-range-track{height:8px;background:#d9bf9f}input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-8px;background:var(--crema);border:0;border-radius:50%}input::-moz-range-thumb{width:24px;height:24px;background:var(--crema);border:0;border-radius:50%}
+#row{display:flex;gap:8px;justify-content:space-between;align-items:center}#row button{min-height:44px;padding:0 18px;background:var(--bean);color:var(--milk)}#cmd{min-height:4.7em;margin-top:4px}
+@media(max-width:960px){main{display:flex;flex-direction:column}#steps{order:1}#panel{order:2}header{padding:18px}header p{font-size:17px}#view{position:sticky;top:0;z-index:1;flex:none;min-height:0;height:46svh}#hint{padding-left:18px}.pane{padding:20px 18px}#sent,#back{min-height:0}#watch{min-height:430px}}
+</style>
+<main>
+<div id="view"><canvas id="stage" aria-label="A robot barista at an espresso bar, live in 3D"></canvas><div id="wait" hidden></div><div id="hint">Drag to look around</div></div>
+<div id="panel"><div id="tabs" role="tablist"><button role="tab" id="t0" aria-selected="true" aria-controls="watch">Watch</button><button role="tab" id="t1" aria-selected="false" aria-controls="drive">Drive it</button></div>
+<div class="pane" id="watch" role="tabpanel" aria-labelledby="t0"><b>Sent to the robot</b><pre id="sent"></pre><b>What comes back</b><pre id="back"></pre><small>Plus three camera images. These messages are from a scripted demo; an AI model sends the same kind.</small></div>
+<div class="pane" id="drive" role="tabpanel" aria-labelledby="t1" hidden><div id="row"><b id="goal">Pick up the cup</b><button id="reset" type="button">Reset</button></div><div id="sl"></div><b>Sent to the robot</b><pre id="cmd"></pre></div></div>
+<div id="steps" role="group" aria-label="Jump to a step"></div></main>
+
+
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+const MSG=[[["{\"do\": \"drive\", \"right\": -2.67, \"forward\": 0.0, \"speed\": 0.55}", "{\"do\": \"wait\", \"seconds\": 20, \"until\": \"motion_done\"}"], {"time": 12.86, "sounds": ["voice +175 degrees, 2.5 m away: \"Can I get a large latte with whole milk and caramel syrup, please. I'm at table two.\""], "pose": [0.088, 0.614, 1.231, 0.244, 0.076, -0.064], "width": 0.1, "grip_force": 0.0}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.12, \"y\": 0.835, \"z\": 0.975, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": -0.0557, \"speed\": 0.2}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 31.81, "sounds": [], "pose": [0.12, 0.835, 0.975, 0.0, 0.0, -0.058], "width": 0.024, "grip_force": 25.0}], [["{\"do\": \"hand\", \"arm\": \"left\", \"x\": -0.02, \"y\": 0.83, \"z\": 1.23, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 87.59, "sounds": ["click", "grinder starts"], "pose": [-0.021, 0.83, 1.232, 0.002, 0.005, -0.001], "width": 0.0, "grip_force": 0.8}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1001, \"y\": 0.6346, \"z\": 1.0941, \"yaw\": -0.0003, \"pitch\": -0.1229, \"roll\": 0.0009, \"speed\": 0.08, \"force\": 60}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 123.96, "sounds": ["dull crunch"], "pose": [0.101, 0.633, 1.083, 0.008, -0.167, -0.004], "width": 0.022, "grip_force": 75.0}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1003, \"y\": 0.6337, \"z\": 1.1905, \"yaw\": -0.0004, \"pitch\": -0.1232, \"roll\": 0.0009, \"speed\": 0.1, \"force\": 30}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 170.48, "sounds": ["solid clunk"], "pose": [0.099, 0.632, 1.187, 0.005, -0.133, 0.001], "width": 0.022, "grip_force": 75.0}], [["{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.05, \"y\": 0.7, \"z\": 1.32, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 234.55, "sounds": ["click", "pump starts"], "pose": [0.05, 0.7, 1.322, 0.0, 0.004, -0.001], "width": 0.0, "grip_force": 1.0}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1166, \"y\": 0.7233, \"z\": 1.0199, \"yaw\": 0.0412, \"pitch\": 0.0196, \"roll\": -1.1567, \"speed\": 0.3, \"force\": 50}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 322.06, "sounds": [], "pose": [0.117, 0.723, 1.019, 0.041, 0.018, -1.157], "width": 0.074, "grip_force": 28.0}], [["{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.01, \"y\": 0.645, \"z\": 1.305, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 25}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 419.78, "sounds": ["muffled hiss in liquid"], "pose": [0.01, 0.645, 1.305, 0.0, 0.001, -0.0], "width": 0.0, "grip_force": 1.6}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.1265, \"y\": 0.6054, \"z\": 1.0678, \"yaw\": 0.0017, \"pitch\": 0.0003, \"roll\": -1.395, \"speed\": 0.3, \"force\": 50}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 553.18, "sounds": [], "pose": [0.126, 0.605, 1.068, 0.002, -0.0, -1.395], "width": 0.088, "grip_force": 28.0}], [["{\"do\": \"hand\", \"arm\": \"left\", \"x\": 0.02, \"y\": 0.895, \"z\": 1.112, \"yaw\": 0.0, \"pitch\": 0.0, \"roll\": 0.0, \"speed\": 0.2, \"force\": 30}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 670.04, "sounds": ["squirt"], "pose": [0.019, 0.896, 1.121, 0.001, 0.011, -0.003], "width": 0.0, "grip_force": 1.9}], [["{\"do\": \"hand\", \"arm\": \"right\", \"x\": 0.15, \"y\": 0.4982, \"z\": 0.8023, \"yaw\": 0.0, \"pitch\": 0.0008, \"roll\": -0.0012, \"speed\": 0.12, \"force\": 50}", "{\"do\": \"wait\", \"seconds\": 12.0, \"until\": \"motion_done\"}"], {"time": 739.56, "sounds": [], "pose": [0.15, 0.498, 0.802, -0.0, -0.001, -0.001], "width": 0.082, "grip_force": 28.0}]];
+const $=i=>document.getElementById(i),cv=$('stage'),wait=$('wait');
+try{
+  wait.hidden=false;wait.textContent='Opening the bar';
+  const T=await import('three'),Q=await import('./scene.js');
+  await Promise.race([document.fonts.load('700 40px "Gabarito"'),new Promise(r=>setTimeout(r,2500))]);
+  const R=await Q.loadOne('latte.json',n=>wait.textContent=`Opening the bar, ${(n/1e6).toFixed(1)} of 3.2 MB`);
+  const r=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;
+  const s=new T.Scene();const V=Q.build(R);s.add(V.group);const L=Q.lights(s,2048),cam=new T.PerspectiveCamera(30,1,.03,60);cam.up.set(0,0,1);
+  const X=V.X,c=X['pump:caramel'],S=[
+    ['Take the order',0,13,[1.5,-4.9,1.75],[-.75,.2,1.2],33,9],['Dial',26,33,[X.grinder-.46,-.42,1.08],[X.grinder+.02,.27,.99],25,4],['Dose',86.4,92,[X.grinder+.48,-.42,1.25],[X.grinder,.2,1.07],23,5],
+    ['Tamp',113,127.5,[X.tamper+.56,-.38,1.12],[X.tamper,.18,1.075],24,6],['Lock',148,175,[X.group+.44,-.46,1.16],[X.group,.18,1.17],24,9],['Shot',233.5,259,[X.group+.36,-.38,1.15],[X.group,.2,1.05],23,7],
+    ['Milk',283,342,[-.40,-.20,1.14],[.05,.18,1.07],33,7],['Steam',405,456.4,[X.wand+.48,-.43,1.18],[X.wand,.2,1.11],25,7],['Pour',500,570,[-1.58,-.37,1.2],[-1.45,.06,1.045],37,8],
+    ['Syrup',664,679,[c-.40,-.45,1.18],[c,.27,1.06],24,5],['Serve',716,747.4,[-1.0,-.8,1.55],[.12,-2.35,.98],38,11]].map(([n,a,b,p,l,f,d])=>({n,a,b,p:new T.Vector3(...p),l:new T.Vector3(...l),f,d}));
+  $('steps').innerHTML=S.map((k,i)=>`<button aria-pressed="false" data-i="${i}"><i></i><span>${k.n}</span></button>`).join('');const B=[...$('steps').children];
+  const act=t=>{const f=V.atTime(t),i=f|0;return R.act[i]+(R.act[Math.min(i+1,R.n-1)]-R.act[i])*(f-i)},inv=a=>{let l=0,h=R.n-1;while(h-l>1){const m=(l+h)>>1;R.act[m]<=a?l=m:h=m}return l+Math.min(1,(a-R.act[l])/((R.act[h]-R.act[l])||1))};
+  S.forEach(k=>{k.x=act(k.a);k.y=act(k.b)});
+  let i=0,u=0,yaw=0,pit=0,ty=0,tp=0,vis=true,last=0,mx=0,clock=0,slow=0,pr=Math.min(devicePixelRatio||1,1.75);const P=S[0].p.clone(),K=S[0].l.clone();let F=S[0].f,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const say=n=>{const[c,o]=MSG[n];$('sent').textContent=c.join('\n').replace(/: /g,':\u00a0');$('back').textContent=JSON.stringify(o,null,1).replace(/\[\n\s+([^\]]*?)\n\s+\]/g,(_,x)=>'['+x.replace(/\n\s+/g,' ')+']')};
+  const pick=(n,user)=>{if(user&&mode)show(0);i=n;u=0;say(n);B.forEach((b,j)=>{b.setAttribute('aria-pressed',j==n);b.firstChild.style.transform='scaleX(0)'});if(user){still=false;ty=tp=0}const b=B[n],q=$('steps');q.scrollTo({left:b.offsetLeft-q.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})};
+  $('steps').onclick=e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i,true)};
+  let dg=null;cv.onpointerdown=e=>{dg=[e.clientX,e.clientY,ty,tp];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dg){ty=dg[2]-(e.clientX-dg[0])*.005;if(e.pointerType=='mouse')tp=Math.max(-.35,Math.min(.6,dg[3]+(e.clientY-dg[1])*.004))}else mx=e.clientX/innerWidth-.5};cv.onpointerup=cv.onpointercancel=()=>dg=null;
+  const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;r.setPixelRatio(pr);r.setSize(w,h,false);cam.aspect=w/h;cam.zoom=Math.min(1,w/h*.78);cam.updateProjectionMatrix()};new ResizeObserver(size).observe(cv);size();
+  new IntersectionObserver(e=>{vis=e[0].isIntersecting;last=0}).observe(cv);
+  // ---- sliders: the same commands a model sends, on the real physics
+  let mode=0,D=null,busy=false,done=0;const SL=[['bar','Along the bar',-2.3,2.3,-.8],['x','Left, right',-.1,.45,.2],['y','Reach',.38,.8,.5],['z','Height',.94,1.4,1.12],['yaw','Turn',-.9,.9,0],['roll','Tip',-1.8,1.8,0],['grip','Open grip',0,.115,.115]];
+  $('sl').innerHTML=SL.map(([k,n,a,b,v])=>`<label for="s-${k}">${n}<input id="s-${k}" type="range" min="${a}" max="${b}" step=".001" value="${v}"><output id="o-${k}"></output></label>`).join('');
+  const val=k=>+$('s-'+k).value,line=o=>$('cmd').textContent=JSON.stringify(o).replace(/([,:])"/g,'$1 "').replace(/:(?=[\d\-])/g,': ').replace(/: /g,':\u00a0');let from=-.8;
+  const show2=()=>SL.forEach(([k])=>$('o-'+k).textContent=val(k).toFixed(2));
+  const apply=k=>{show2();if(!D)return;if(k=='bar'){D.drive(val('bar'));line({do:'drive',right:+(val('bar')-from).toFixed(2),forward:0,speed:.55})}else if(k=='grip'){D.grip('right',val('grip'));line({do:'grip',arm:'right',width:+val('grip').toFixed(3),force:25})}
+    else{D.hand('right',[val('x'),val('y'),val('z')],DV.rot(val('yaw'),0,val('roll')));line({do:'hand',arm:'right',x:val('x'),y:val('y'),z:val('z'),yaw:val('yaw'),pitch:0,roll:val('roll'),speed:.3})}};
+  $('sl').oninput=e=>apply(e.target.id.slice(2));$('sl').onpointerdown=$('sl').onkeydown=()=>{if(D)from=D.base};
+  const reset=()=>{SL.forEach(([k,,,,v])=>$('s-'+k).value=v);if(D){D.reset();done=0;$('goal').textContent='Pick up the cup';D.grip('right',.115);from=-.8;apply('y')}};$('reset').onclick=reset;let DV;
+  const cupAt=V.geo.mats,watch=()=>{const c=D.cup(),was=done;if(c.p[2]<.85||c.up<.3&&c.hand>.12)done=9;else if(Object.values(cupAt).some(([x,y])=>Math.hypot(c.p[0]-x,c.p[1]-y)<.07)&&c.p[2]<.97&&c.hand>.13&&c.up>.99)done=3;else if(done<2&&c.p[2]>1.0&&c.hand<.05)done=2;if(done!=was)$('goal').textContent={2:'Got it. Take it to a customer',3:'Served',9:'Dropped it'}[done]};
+  async function show(n){mode=n;yaw=pit=ty=tp=0;$('t0').setAttribute('aria-selected',!n);$('t1').setAttribute('aria-selected',!!n);$('watch').hidden=!!n;$('drive').hidden=!n;B.forEach((b,j)=>{b.setAttribute('aria-pressed',!n&&j==i);b.firstChild.style.transform='scaleX(0)'});
+    if(!n){D&&(P.copy(S[i].p),K.copy(S[i].l));return}V.set(0,0);show2();if(D||busy)return;busy=true;$('goal').textContent='Loading the physics';
+    try{DV=await import('./drive.js');D=await DV.open(R.bodies,b=>$('goal').textContent=`Loading the physics, ${Math.min(100,b/61434.1).toFixed(0)}%`);reset()}catch(e){console.error(e);$('goal').textContent='The physics couldn’t start in this browser';$('reset').hidden=true}busy=false}
+  $('t0').onclick=()=>show(0);$('t1').onclick=()=>show(1);
+  const d=new T.Vector3(),z=new T.Vector3(0,0,1),rt=new T.Vector3();
+  const draw=now=>{requestAnimationFrame(draw);if(!vis||document.hidden){last=0;return}const dt=last?Math.min(.05,(now-last)/1000):.016;if(last&&now-last>45&&pr>.8){if(++slow>40){slow=0;pr=Math.max(.75,pr*.8);size()}}last=now;clock+=dt;
+    if(mode){if(D){D.run(dt);D.pose(V.bodies);watch()}const x=D?D.base:-.8;DR.p.set(x+1.28,-.92,1.62);DR.l.set(x+.16,.08,1.06);u=0;aim(DR,dt);return}
+    const k=S[i];if(!still)u+=dt/k.d;if(u>=1.06){pick((i+1)%S.length);if(i==0){P.copy(S[0].p);K.copy(S[0].l)}return}
+    V.set(inv(k.x+(k.y-k.x)*Math.min(1,u)),clock);B[i].firstChild.style.transform=`scaleX(${Math.min(1,u)})`;
+    aim(k,dt)};
+  const DR={p:new T.Vector3(),l:new T.Vector3(),f:30};
+  const aim=(k,dt)=>{const e=1-Math.exp(-dt*3.4);if(!mode&&P.distanceTo(k.p)>1.2&&u<.02&&i>0){P.copy(k.p).addScaledVector(d.copy(k.p).sub(k.l).normalize(),.25);K.copy(k.l);F=k.f}P.lerp(k.p,e);K.lerp(k.l,e);F+=(k.f-F)*e;yaw+=(ty+mx*.08-yaw)*e;pit+=(tp-pit)*e;
+    d.copy(P).sub(K).multiplyScalar(1-.10*Math.min(1,u));rt.copy(d).cross(z).normalize();d.applyAxisAngle(z,yaw).applyAxisAngle(rt.applyAxisAngle(z,yaw),-pit);cam.position.copy(K).add(d);if(cam.position.z<.3)cam.position.z=.3;if(K.y>-.5&&cam.position.y>-.08&&cam.position.z<1)cam.position.z=1;cam.fov=F;cam.lookAt(K);cam.updateProjectionMatrix();
+    Q.follow(L,K.x,K.y,K.z-.1,F>30&&K.z<1.3&&d.length()>1.6?3.2:.8);r.render(s,cam);if(!cv.classList.contains('on')){cv.classList.add('on');wait.hidden=true}};
+  pick(0);requestAnimationFrame(draw);if(location.hash=='#drive')show(1);window.drv=()=>D;window.jump=(n,x=.5)=>{pick(n);u=x;P.copy(S[n].p);K.copy(S[n].l);F=S[n].f};
+}catch(e){console.error(e);wait.hidden=true;$('hint').textContent='Live 3D isn’t available in this browser.';$('view').style.background='#4a2c1d url(poster.jpg) center/cover'}
+</script></body></html>

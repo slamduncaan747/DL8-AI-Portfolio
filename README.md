@@ -8,6 +8,7 @@ The site at **[dl8ai.com](https://dl8ai.com)**: the portfolio of Duncan Larzeler
 | **Skiddle** | A downhill racer with an AI trained by reinforcement learning | Vercel (`skidle`), embedded | [Skidle](https://github.com/slamduncaan747/Skidle) |
 | **Orbit** | A music studio you talk to | Copied into this site | its own repo |
 | **Otto** | A poker AI that adapts to how you play | GitHub Pages, embedded | [Poker-rl](https://github.com/slamduncaan747/Poker-rl) |
+| **BaristaBench** | A robotics benchmark and RL environment: a robot runs a coffee bar | Copied into this site | `coffee-bench` (private) |
 | **Melody Diffuser** | A diffusion model that writes melodies from a drawn shape | Part of this site | [Melody-Diffuser](https://github.com/slamduncaan747/Melody-Diffuser) |
 
 This repo is only the website. Each project's own code lives in its repo.
@@ -17,9 +18,9 @@ This repo is only the website. Each project's own code lives in its repo.
 | Route | |
 |---|---|
 | `/` | The wall of demos, a short introduction, then a section on each project with something to try |
-| `/ping-pong` `/skiddle` `/orbit` `/otto` `/melody-diffuser` | The demos, each under a bar in its own color |
+| `/ping-pong` `/barista-bench` `/skiddle` `/orbit` `/otto` `/melody-diffuser` | The demos, each under a bar in its own color |
 | `/skiddle/watch` | Skiddle's spectator page: the AI against twelve scripted skiers |
-| `/skiddle/write-up` `/orbit/write-up` `/melody-diffuser/write-up` | How they work |
+| `/barista-bench/write-up` `/skiddle/write-up` `/orbit/write-up` `/melody-diffuser/write-up` | How they work |
 | `/about` | Everything about me: background, other work, résumé, contact |
 | `/api/generate` | Calls the Melody Diffuser model on Replicate |
 | `/api/orbit/*` | Orbit's server side. It only ever uses a visitor's own API key |
@@ -72,9 +73,12 @@ Everything on the home page is a real result, not a mock-up.
 | The arm in the dark | `lib/data/ping-pong-sight.json` and `public/see/`, from the ping-pong repo's `site/public/data/performance.json` and `media/see/` | Copy them again |
 | The ski race | `public/ski-race.json` and `public/ski-hill.webp`, simulated with the game's own code | `node scripts/ski-race.mjs ../Skidle` |
 | Otto's betting | `lib/data/otto-river.json`, read from Otto's trained weights | See the top of `scripts/otto-river.ts` |
+| The latte, step by step | `lib/data/barista-steps.json` and `public/loops/barista-steps.*`, recorded in the BaristaBench simulator | `node scripts/sync-barista.mjs ../coffee-bench`; for the film, see `scripts/barista-film` |
 | The piano roll | One run of Melody Diffuser (`lib/melody-sample.ts`) under the model's own noise schedule (`lib/diffusion.ts`) | |
 
 Orbit is copied in from its own repo by `node scripts/sync-orbit.mjs ../orbit`. Don't edit `public/orbit-app/` or `lib/orbit/worker.mjs` by hand; the next sync replaces them.
+
+BaristaBench is copied in the same way by `node scripts/sync-barista.mjs ../coffee-bench`. Only its `site/` folder comes along; the graders, red team and layout generator stay private.
 
 Otto runs in its paper theme with its navigation hidden (`?embed&theme=paper&nav=0`). The bar's tabs switch its views over `postMessage`, and it reports view changes back.
 
